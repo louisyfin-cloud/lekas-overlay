@@ -1,0 +1,105 @@
+# Lekas Story overlay
+
+A small static site that turns a finisher's own photo into a 1080×1920 Instagram
+Story image carrying their RHB Lekas Highway Ride 2026 result and the credit
+`@islapyou`.
+
+Enter a bib number, choose a photo, save the image. Nothing is uploaded: the
+photo is decoded in the browser and the finished file is written straight to
+the device.
+
+Live at <https://lekas-overlay.pages.dev>.
+
+## What it does
+
+- Looks up a bib in the published results: distance, finish time, overall
+  placing and category placing.
+- Composites that result over the photo, cover-cropped to 9:16 so it never
+  letterboxes.
+- Keeps every piece of text inside the central 1:1 crop-proof square, so a crop
+  that removes the credit also removes the time.
+- Offers two looks (Band, Signature), three vertical positions, and one or two
+  credit marks.
+- Exports a JPEG Story image, or a transparent PNG of the text alone.
+
+## Privacy
+
+- No server, no database, no analytics, no third-party requests.
+- The photo never leaves the device. It is decoded into memory, drawn to a
+  canvas, and encoded locally.
+- No names are published anywhere. The dataset holds a bib, a time and two
+  placings, and nothing else.
+
+## Layout rules
+
+The frame is 1080×1920. Instagram's organic Story safe area is 250 px from the
+top, 340 px from the bottom and 65 px from each side. The crop-proof core is the
+central 1:1 square: `x 65..1015`, `y 420..1500`.
+
+All text is placed inside that core. `public/layout.js` returns draw operations
+and never touches a canvas, so every position is asserted in Node.
+
+## Data
+
+Built once from the official results site and shipped as static files:
+
+| file | contents |
+| --- | --- |
+| `public/data/index.json` | bib → distance key, for every finisher |
+| `public/data/d105.json` | 105 km, 420 finishers |
+| `public/data/d78.json` | 78 km, 1,705 finishers |
+| `public/data/d17.json` | 17 km, 324 finishers |
+| `public/data/d12.json` | 12 km, 32 finishers |
+| `public/data/team.json` | 105 km Team, 29 finishers |
+
+Row shape, per `fields`:
+
+```
+[bib, ms, pos, total, catRank, catSize, cat, sex]
+```
+
+`ms` is the finish time in milliseconds. `total` is the distance field size.
+`cat` is the category exactly as published, e.g. `Men Veteran (45 years &
+above)`; `public/layout.js` compresses the age text for display.
+
+The results site renders positions of 1000 and above with a thousands separator
+(`1,001`), and gives women's rows an extra CSS class on the category chip. Both
+broke naive parsing and are handled explicitly in `scraper/scrape.py`.
+
+## Refreshing the data
+
+```sh
+python3 scraper/scrape.py            # reuse cached pages
+python3 scraper/scrape.py --refresh  # refetch everything
+```
+
+The scraper validates before writing: contiguous positions from 1, no duplicate
+bibs, times in ascending order, and every category's collected count equal to
+the field size it publishes. A failed check aborts without writing.
+
+Raw HTML is cached under `scraper/cache/` and gitignored, so names scraped into
+the page never reach the repository.
+
+## Development
+
+```sh
+python3 -m http.server 8765 --directory public   # serve
+node --test tests/                                # layout tests
+```
+
+There is no build step and no dependency. The site is plain ES modules.
+
+To check the layout without a browser:
+
+```sh
+node tools/ops.mjs > /tmp/ops.json
+python3 tools/preview.py /tmp/ops.json /tmp/out
+```
+
+`tools/preview.py` rasterises the same draw operations with Pillow, which is how
+the layout was verified on a machine with no headless browser.
+
+## Deployment
+
+Cloudflare Pages, connected to this repository. Build command empty, output
+directory `public`. Every push to `main` deploys.

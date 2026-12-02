@@ -1,0 +1,12 @@
+{
+  "name": "lekas-overlay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Instagram Story overlay generator for RHB Lekas Highway Ride 2026 finishers",
+  "scripts": {
+    "test": "node --test tests/",
+    "scrape": "python3 scraper/scrape.py",
+    "serve": "python3 -m http.server 8080 --directory public"
+  }
+}

@@ -1,0 +1,122 @@
+/**
+ * Canvas adapter.
+ *
+ * Executes the draw operations produced by layout.js. It holds no layout
+ * decisions of its own: if something is in the wrong place, the bug is in
+ * layout.js, not here.
+ */
+
+import { WIDTH, HEIGHT } from "./layout.js";
+
+const FAMILY =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+function fontOf(size, weight) {
+  return `${weight} ${size}px ${FAMILY}`;
+}
+
+/**
+ * Real text measurement, fed back into the layout so nothing overflows.
+ * Letter-spacing is added manually because it is applied per character when
+ * drawing, and `ctx.letterSpacing` is not available everywhere.
+ */
+export function makeMeasure(ctx) {
+  return (text, size, weight, tracking = 0) => {
+    ctx.font = fontOf(size, weight);
+    const base = ctx.measureText(text).width;
+    return base + tracking * Math.max(0, text.length - 1);
+  };
+}
+
+/** Draw one line character by character so tracking is exact. */
+function drawTracked(ctx, text, x, y, tracking) {
+  if (!tracking) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  let cx = x;
+  for (const ch of text) {
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + tracking;
+  }
+}
+
+function lineWidth(ctx, text, tracking) {
+  if (!tracking) return ctx.measureText(text).width;
+  let w = 0;
+  for (const ch of text) w += ctx.measureText(ch).width + tracking;
+  return w - tracking;
+}
+
+/**
+ * Cover-crop the photo: fills the frame edge to edge, never letterboxes.
+ * The overflow is split evenly, which keeps faces near the middle.
+ */
+export function drawCover(ctx, photo) {
+  const pw = photo.width;
+  const ph = photo.height;
+  const scale = Math.max(WIDTH / pw, HEIGHT / ph);
+  const w = pw * scale;
+  const h = ph * scale;
+  ctx.drawImage(photo, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
+}
+
+function drawOp(ctx, op, measure) {
+  if (op.type === "rect") {
+    ctx.save();
+    ctx.globalAlpha = op.alpha ?? 1;
+    ctx.fillStyle = op.fill;
+    ctx.fillRect(op.x, op.y, op.w, op.h);
+    ctx.restore();
+    return;
+  }
+
+  if (op.type !== "text") return;
+
+  ctx.save();
+  ctx.globalAlpha = op.alpha ?? 1;
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = op.baseline === "top" ? "top" : "alphabetic";
+  ctx.font = fontOf(op.size, op.weight);
+
+  const width = lineWidth(ctx, op.text, op.tracking);
+  const x = op.align === "right" ? op.x - width : op.x;
+
+  if (op.shadow) {
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 3;
+  }
+
+  drawTracked(ctx, op.text, x, op.y, op.tracking);
+  ctx.restore();
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas  already sized to 1080x1920
+ * @param {object} opts
+ * @param {ImageBitmap|HTMLImageElement|null} opts.photo
+ * @param {object|null} opts.overlay  result of buildOverlay()
+ * @param {boolean} [opts.transparent]  skip the photo and the background
+ */
+export function render(canvas, { photo, overlay, transparent = false }) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+  if (!transparent && photo) drawCover(ctx, photo);
+  if (!overlay) return;
+
+  const measure = makeMeasure(ctx);
+  for (const op of overlay.ops) drawOp(ctx, op, measure);
+}
+
+/** Re-measure text for the current canvas, so layout fits the real font. */
+export function measureFor(canvas) {
+  return makeMeasure(canvas.getContext("2d"));
+}
+
+export function toBlob(canvas, type = "image/jpeg", quality = 0.92) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("encode failed"))), type, quality);
+  });
+}
