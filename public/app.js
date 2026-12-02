@@ -26,7 +26,6 @@ const state = {
   credit: "single",
   index: null,
   distances: new Map(),
-  choices: [],
 };
 
 const MESSAGES = {
@@ -78,13 +77,11 @@ async function loadDistance(key) {
 
 function clearChoices() {
   choiceEl.replaceChildren();
-  state.choices = [];
 }
 
 /** A bib can in principle appear in two distances; make the user pick. */
 function offerChoices(keys) {
   clearChoices();
-  state.choices = keys;
   for (const key of keys) {
     const button = document.createElement("button");
     button.type = "button";
@@ -96,10 +93,12 @@ function offerChoices(keys) {
   setPhase("searching", "This bib appears in more than one distance. Choose one.");
 }
 
-async function selectDistance(key) {
+async function selectDistance(key, token) {
   clearChoices();
   try {
     const distance = await loadDistance(key);
+    // A slower lookup must not overwrite a newer one.
+    if (token !== undefined && token !== lookupToken) return;
     const row = distance.rows.get(state.bib);
     if (!row) {
       state.entry = null;
@@ -155,7 +154,7 @@ async function lookup(bib) {
     return;
   }
   if (token !== lookupToken) return;
-  await selectDistance(match);
+  await selectDistance(match, token);
 }
 
 function overlayFor() {

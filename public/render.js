@@ -61,7 +61,7 @@ export function drawCover(ctx, photo) {
   ctx.drawImage(photo, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
 }
 
-function drawOp(ctx, op, measure) {
+function drawOp(ctx, op) {
   if (op.type === "rect") {
     ctx.save();
     ctx.globalAlpha = op.alpha ?? 1;
@@ -106,8 +106,7 @@ export function render(canvas, { photo, overlay, transparent = false }) {
   if (!transparent && photo) drawCover(ctx, photo);
   if (!overlay) return;
 
-  const measure = makeMeasure(ctx);
-  for (const op of overlay.ops) drawOp(ctx, op, measure);
+  for (const op of overlay.ops) drawOp(ctx, op);
 }
 
 /** Re-measure text for the current canvas, so layout fits the real font. */
