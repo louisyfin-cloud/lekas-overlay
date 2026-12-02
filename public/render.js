@@ -53,8 +53,10 @@ function lineWidth(ctx, text, tracking) {
  * The overflow is split evenly, which keeps faces near the middle.
  */
 export function drawCover(ctx, photo) {
-  const pw = photo.width;
-  const ph = photo.height;
+  // A detached <img> can report a layout width of zero; its intrinsic size is
+  // the one that matters for the crop.
+  const pw = photo.naturalWidth || photo.width;
+  const ph = photo.naturalHeight || photo.height;
   const scale = Math.max(WIDTH / pw, HEIGHT / ph);
   const w = pw * scale;
   const h = ph * scale;

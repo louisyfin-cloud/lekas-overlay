@@ -45,15 +45,17 @@ export function isHeif(brand) {
   return Boolean(brand && HEIF_BRANDS.has(brand));
 }
 
-function shrink(bitmap) {
+async function shrink(bitmap) {
   const edge = Math.max(bitmap.width, bitmap.height);
-  if (edge <= MAX_EDGE) return Promise.resolve(bitmap);
+  if (edge <= MAX_EDGE) return bitmap;
   const scale = MAX_EDGE / edge;
-  return createImageBitmap(bitmap, {
+  const smaller = await createImageBitmap(bitmap, {
     resizeWidth: Math.round(bitmap.width * scale),
     resizeHeight: Math.round(bitmap.height * scale),
     resizeQuality: "high",
   });
+  bitmap.close?.();
+  return smaller;
 }
 
 async function viaImageElement(file) {
