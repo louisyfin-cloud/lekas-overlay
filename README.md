@@ -47,10 +47,14 @@ top, 340 px from the bottom and 65 px from each side, so the usable band is
 Centre uses the frame's middle (960), not the safe band's (915), so a centred
 block stays centred when the reply bar hides the bottom margin.
 
-The block is five lines: distance, finish time, overall placing, category
-placing, and the credit `Brought to you by @islapyou. Tag me!`. The bib is
-deliberately absent, and so is speed: both add nothing a finisher needs on
-their own Story.
+The block is four lines: distance, finish time, overall placing and category
+placing. The bib is deliberately absent, and so is speed: both add nothing a
+finisher needs on their own Story.
+
+The credit is a watermark rather than a result line: `@islapyou` at 15px, grey
+(`#c8c8c8`) at 50% opacity, pinned to the bottom-left corner of the safe area
+(`x 65`, baseline block bottom at 1580). It does not move with the block, so it
+can never collide with the result on any placement.
 
 Photos: a portrait photo is cover-cropped to fill the frame. A landscape or
 square photo is never cropped; it is scaled to the frame width and centred over

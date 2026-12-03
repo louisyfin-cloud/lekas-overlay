@@ -46,6 +46,21 @@ export const POSITIONS = Object.freeze({
 export const DEFAULT_POSITION = "bottom-left";
 export const DEFAULT_VARIANT = "band";
 
+/**
+ * The credit is a watermark, not a result line: one small grey mark in the
+ * bottom-left corner of the safe area, in the same place on every placement.
+ */
+export const WATERMARK = Object.freeze({
+  text: "@islapyou",
+  size: 15,
+  weight: 600,
+  alpha: 0.5,
+  fill: "#c8c8c8",
+  lineHeight: 1.2,
+});
+
+export const WATERMARK_HEIGHT = Math.round(WATERMARK.size * WATERMARK.lineHeight);
+
 const BAND_FILL = "#0b0b0c";
 
 const SEX_WORD = { M: "Men", F: "Women" };
@@ -203,9 +218,10 @@ function emitBlock(b, top, x, align) {
 /**
  * Build the overlay.
  *
- * The result block is five lines: distance, finish time, overall placing,
- * category placing, credit. The bib is deliberately absent — the image is
+ * The result block is four lines: distance, finish time, overall placing,
+ * category placing. The bib is deliberately absent, because the image is
  * public and the number adds nothing a finisher needs on their own Story.
+ * The credit is a separate watermark pinned to the bottom-left corner.
  *
  * @param {object} o
  * @param {string} o.distance   e.g. "78 km"
@@ -216,7 +232,7 @@ function emitBlock(b, top, x, align) {
  * @param {string} o.sex        "M" or "F"
  * @param {number} o.catRank    position within the category
  * @param {number} o.catSize    finishers in the category
- * @param {string} [o.handle]   e.g. "@islapyou"
+ * @param {string} [o.handle]   the credit mark, e.g. "@islapyou"
  * @param {"band"|"signature"} [o.variant]
  * @param {"top"|"centre"|"bottom-left"|"bottom-centre"|"bottom-right"} [o.position]
  */
@@ -231,7 +247,6 @@ export function buildOverlay(o, options = {}) {
   const timeText = formatTime(o.ms);
   const placing = `${formatNumber(o.pos)} of ${formatNumber(o.total)} \u00b7 top ${percentile(o.pos, o.total)}%`;
   const category = `${formatCategory(o.cat, o.sex)} \u00b7 ${formatNumber(o.catRank)} of ${formatNumber(o.catSize)}`;
-  const credit = `Brought to you by ${handle}. Tag me!`;
 
   const b =
     variant === "band"
@@ -241,9 +256,8 @@ export function buildOverlay(o, options = {}) {
             r(timeText, { size: 150, weight: 800, lineHeight: 1.1 }),
             r(placing, { size: 40, weight: 500, alpha: 0.92 }),
             r(category, { size: 40, weight: 500, alpha: 0.72 }),
-            r(credit, { size: 30, weight: 600, alpha: 0.8 }),
           ],
-          [18, 26, 12, 22],
+          [18, 26, 12],
         )
       : block(
           [
@@ -251,9 +265,8 @@ export function buildOverlay(o, options = {}) {
             r(timeText, { size: 96, weight: 700, lineHeight: 1.1 }),
             r(placing, { size: 34, weight: 500, alpha: 0.9 }),
             r(category, { size: 34, weight: 500, alpha: 0.72 }),
-            r(credit, { size: 26, weight: 600, alpha: 0.85 }),
           ],
-          [14, 18, 8, 18],
+          [14, 18, 8],
         );
 
   const pad = variant === "band" ? 56 : 0;
@@ -277,6 +290,24 @@ export function buildOverlay(o, options = {}) {
     for (const op of textOps) op.shadow = true;
   }
   ops.push(...textOps);
+
+  // Pinned, not placed: the watermark never moves with the block, so the
+  // result and the credit cannot collide.
+  ops.push({
+    type: "text",
+    x: SAFE.x,
+    y: SAFE.bottom - WATERMARK_HEIGHT,
+    text: handle,
+    size: WATERMARK.size,
+    weight: WATERMARK.weight,
+    alpha: WATERMARK.alpha,
+    fill: WATERMARK.fill,
+    tracking: 0,
+    height: WATERMARK_HEIGHT,
+    align: "left",
+    baseline: "top",
+    watermark: true,
+  });
 
   return { width: WIDTH, height: HEIGHT, variant, position, ops };
 }

@@ -7,6 +7,7 @@ import {
   MARGIN,
   SAFE,
   POSITIONS,
+  WATERMARK,
   DEFAULT_MEASURE,
   buildOverlay,
   fitPhoto,
@@ -32,9 +33,12 @@ const sample = {
   handle: "@islapyou",
 };
 
-const CREDIT = "Brought to you by @islapyou. Tag me!";
+const CREDIT = "@islapyou";
 
 const textOf = (overlay) => textOps(overlay).map((op) => op.text);
+
+/** The result block, without the pinned watermark. */
+const blockOps = (overlay) => textOps(overlay).filter((op) => !op.watermark);
 
 const widthOf = (op) => DEFAULT_MEASURE(op.text, op.size, op.weight, op.tracking);
 
@@ -150,13 +154,13 @@ test("top sits on 250 and every bottom sits on 1580", () => {
     const top = buildOverlay({ ...sample, variant, position: "top" });
     const band = top.ops.find((op) => op.type === "rect");
     if (band) assert.equal(band.y, 250);
-    assert.equal(textOps(top)[0].y, 250 + pad);
+    assert.equal(blockOps(top)[0].y, 250 + pad);
 
     for (const position of ["bottom-left", "bottom-centre", "bottom-right"]) {
       const overlay = buildOverlay({ ...sample, variant, position });
       const rect = overlay.ops.find((op) => op.type === "rect");
       if (rect) assert.equal(rect.y + rect.h, 1580);
-      const ops = textOps(overlay);
+      const ops = blockOps(overlay);
       const last = ops[ops.length - 1];
       assert.equal(last.y + last.height, 1580 - pad);
     }
@@ -165,7 +169,7 @@ test("top sits on 250 and every bottom sits on 1580", () => {
 
 test("centre centres the block on the frame's middle", () => {
   for (const variant of VARIANTS) {
-    const ops = textOps(buildOverlay({ ...sample, variant, position: "centre" }));
+    const ops = blockOps(buildOverlay({ ...sample, variant, position: "centre" }));
     const middle = (ops[0].y + ops[ops.length - 1].y + ops[ops.length - 1].height) / 2;
     assert.ok(Math.abs(middle - 960) <= 1, `${variant}: block centre ${middle}, expected 960`);
   }
@@ -173,7 +177,7 @@ test("centre centres the block on the frame's middle", () => {
 
 test("position changes where the block sits", () => {
   const tops = POSITION_KEYS.map(
-    (position) => textOps(buildOverlay({ ...sample, position }))[0].y,
+    (position) => blockOps(buildOverlay({ ...sample, position }))[0].y,
   );
   const [top, centre, left, mid, right] = tops;
   assert.ok(top < centre && centre < left, `expected top < centre < bottom, got ${tops}`);
@@ -182,7 +186,8 @@ test("position changes where the block sits", () => {
 });
 
 test("alignment follows the placement", () => {
-  const aligned = (position) => textOps(buildOverlay({ ...sample, position })).map((op) => op.align);
+  const aligned = (position) =>
+    blockOps(buildOverlay({ ...sample, position })).map((op) => op.align);
   assert.deepEqual(new Set(aligned("top")), new Set(["left"]));
   assert.deepEqual(new Set(aligned("centre")), new Set(["left"]));
   assert.deepEqual(new Set(aligned("bottom-left")), new Set(["left"]));
@@ -190,26 +195,34 @@ test("alignment follows the placement", () => {
   assert.deepEqual(new Set(aligned("bottom-right")), new Set(["right"]));
 });
 
-test("the credit is always present and always last", () => {
+test("the credit is a small grey watermark, pinned to the bottom-left corner", () => {
   for (const variant of VARIANTS) {
     for (const position of POSITION_KEYS) {
       const ops = textOps(buildOverlay({ ...sample, variant, position }));
-      const credits = ops.filter((op) => op.text === CREDIT);
-      assert.equal(credits.length, 1, `${variant}/${position}: expected one credit line`);
-      assert.equal(ops[ops.length - 1].text, CREDIT);
-      assert.equal(credits[0].size, variant === "band" ? 30 : 26);
+      const marks = ops.filter((op) => op.watermark);
+      assert.equal(marks.length, 1, `${variant}/${position}: expected one watermark`);
+      const mark = marks[0];
+      assert.equal(mark.text, CREDIT);
+      assert.equal(mark.size, WATERMARK.size);
+      assert.equal(mark.size, 15, "the credit lost half its 30px size");
+      assert.equal(mark.alpha, 0.5);
+      assert.equal(mark.fill, "#c8c8c8");
+      assert.equal(mark.align, "left");
+      assert.equal(mark.x, 65);
+      assert.equal(mark.y + mark.height, 1580);
+      // Same corner on every placement: the watermark never follows the block.
+      assert.equal(ops[ops.length - 1], mark, `${variant}/${position}: watermark is not last`);
     }
   }
 });
 
-test("the block is distance, time, two placings, credit", () => {
-  const texts = textOf(buildOverlay(sample));
+test("the block is distance, time and two placings", () => {
+  const texts = blockOps(buildOverlay(sample)).map((op) => op.text);
   assert.deepEqual(texts, [
     "78 KM",
     "3:04:46",
     "834 of 1,705 \u00b7 top 49%",
     "Men Veteran (45+) \u00b7 289 of 633",
-    CREDIT,
   ]);
 });
 

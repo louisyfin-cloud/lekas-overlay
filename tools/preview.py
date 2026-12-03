@@ -49,6 +49,8 @@ def draw_text(draw: ImageDraw.ImageDraw, op: dict, base: Image.Image) -> None:
     text = op["text"]
     tracking = op.get("tracking", 0)
     alpha = op.get("alpha", 1.0)
+    hex_fill = op.get("fill", "#ffffff").lstrip("#")
+    rgb = tuple(int(hex_fill[i : i + 2], 16) for i in (0, 2, 4))
 
     widths = [draw.textlength(ch, font=f) for ch in text]
     total = sum(widths) + tracking * max(0, len(text) - 1)
@@ -72,7 +74,7 @@ def draw_text(draw: ImageDraw.ImageDraw, op: dict, base: Image.Image) -> None:
 
     cx = x
     for ch, cw in zip(text, widths):
-        ld.text((cx, y), ch, font=f, fill=(255, 255, 255, int(255 * alpha)))
+        ld.text((cx, y), ch, font=f, fill=rgb + (int(255 * alpha),))
         cx += cw + tracking
 
     base.alpha_composite(layer)

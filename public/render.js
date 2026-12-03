@@ -77,7 +77,7 @@ function drawOp(ctx, op) {
 
   ctx.save();
   ctx.globalAlpha = op.alpha ?? 1;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = op.fill || "#ffffff";
   ctx.textBaseline = op.baseline === "top" ? "top" : "alphabetic";
   ctx.font = fontOf(op.size, op.weight);
 
