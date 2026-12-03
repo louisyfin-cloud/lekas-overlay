@@ -24,9 +24,12 @@ Live at <https://lekas-overlay.pages.dev>.
 
 ## Privacy
 
-- No server, no database, no analytics, no third-party requests.
+- No third-party requests, no analytics SDK, no cookies, no ads.
 - The photo never leaves the device. It is decoded into memory, drawn to a
   canvas, and encoded locally.
+- The only outbound request the page makes is one anonymous counter hit,
+  `POST /api/e?e=<event>`, which stores a daily count per event. No bib number,
+  no image, no identifier and no IP is stored. See "Event counting".
 - No names are published anywhere. The dataset holds a bib, a time and two
   placings, and nothing else.
 
@@ -63,6 +66,63 @@ box and is unit-tested, so the canvas adapter only draws what it returns.
 
 `public/layout.js` returns draw operations and never touches a canvas, so every
 placement is asserted in Node.
+
+## Event counting
+
+Cloudflare can see file requests, not what a visitor does. Four anonymous
+events close that gap, one per meaningful step:
+
+| event | fires when | repeats |
+| --- | --- | --- |
+| `lookup` | a bib resolves to a result | once per page load |
+| `photo` | a photo decodes | once per page load |
+| `save` | the Story JPEG is saved | every save |
+| `save-png` | the transparent PNG is saved | every save |
+
+`public/track.js` owns the whitelist and the once-per-page guard, and swallows
+every failure, so a blocked or broken counter can never cost someone their
+download. `functions/api/e.js` is a Pages Function that turns one event into one
+row: `insert ... on conflict (day, name) do update set n = n + 1`.
+
+### One-time setup
+
+Counting does nothing until the database exists. In the Cloudflare dashboard:
+
+1. Workers & Pages → D1 → Create database, named `lekas-events`.
+2. Open its console and run:
+
+   ```sql
+   create table if not exists events (
+     day text,
+     name text,
+     n integer,
+     primary key (day, name)
+   );
+   ```
+
+3. Pages project → Settings → Bindings → add a D1 database binding named `DB`
+   pointing at `lekas-events`, for both production and preview.
+4. Redeploy, because bindings only take effect on a new deployment.
+
+### Reading the numbers
+
+```sql
+select day, name, n from events order by day desc, name;
+```
+
+Or in one funnel query:
+
+```sql
+select
+  sum(case when name = 'lookup' then n end) as lookups,
+  sum(case when name = 'photo' then n end) as photos,
+  sum(case when name = 'save' then n end) as saves
+from events;
+```
+
+A row is written only when someone actually reaches that step, so
+`save / lookup` is the share of people who found their result and then made an
+image.
 
 ## Data
 
@@ -127,4 +187,5 @@ the layout was verified on a machine with no headless browser.
 ## Deployment
 
 Cloudflare Pages, connected to this repository. Build command empty, output
-directory `public`. Every push to `main` deploys.
+directory `public`. Every push to `main` deploys. The `functions/` folder is
+picked up automatically as Pages Functions; the counter is the only one.

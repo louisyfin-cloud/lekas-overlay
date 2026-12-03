@@ -1,6 +1,7 @@
 import { buildOverlay } from "./layout.js";
 import { measureFor, render, toBlob } from "./render.js";
 import { decodePhoto, describeFailure } from "./photo.js";
+import { createTracker } from "./track.js";
 
 const canvas = document.getElementById("preview");
 const bibInput = document.getElementById("bib");
@@ -10,6 +11,7 @@ const choiceEl = document.getElementById("distance-choice");
 const saveBtn = document.getElementById("save");
 const saveTextBtn = document.getElementById("save-text");
 const dropEl = document.getElementById("drop");
+const track = createTracker();
 
 /**
  * One state object, one paint. The page never asks "is the photo loaded?"
@@ -107,6 +109,7 @@ async function selectDistance(key, token) {
     }
     state.entry = { ...row, distance: distance.label };
     setPhase("ready", describeEntry(state.entry));
+    track("lookup");
     paint();
   } catch (error) {
     state.entry = null;
@@ -189,6 +192,7 @@ async function pickPhoto(file) {
     state.photo = photo;
     state.release = release;
     dropEl.dataset.loaded = "true";
+    track("photo");
     paint();
   } catch (error) {
     statusEl.textContent = describeFailure(error);
@@ -226,6 +230,7 @@ function filename(extension) {
 async function saveStory() {
   if (state.phase !== "ready") return;
   const blob = await toBlob(canvas, "image/jpeg", 0.92);
+  track("save", { repeat: true });
   download(blob, filename("jpg"));
 }
 
@@ -236,6 +241,7 @@ async function saveTextOnly() {
   scratch.height = canvas.height;
   render(scratch, { photo: null, overlay: overlayFor(), transparent: true });
   const blob = await toBlob(scratch, "image/png");
+  track("save-png", { repeat: true });
   download(blob, filename("png"));
 }
 
