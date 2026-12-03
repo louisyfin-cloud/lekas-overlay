@@ -6,7 +6,7 @@
  * layout.js, not here.
  */
 
-import { WIDTH, HEIGHT } from "./layout.js";
+import { WIDTH, HEIGHT, fitPhoto } from "./layout.js";
 
 const FAMILY =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -49,18 +49,18 @@ function lineWidth(ctx, text, tracking) {
 }
 
 /**
- * Cover-crop the photo: fills the frame edge to edge, never letterboxes.
- * The overflow is split evenly, which keeps faces near the middle.
+ * Draw the photo where layout.js says it goes. A portrait photo is scaled past
+ * the frame edges and clipped by the canvas; a landscape photo is drawn whole,
+ * over the black background.
  */
-export function drawCover(ctx, photo) {
+export function drawPhoto(ctx, photo) {
   // A detached <img> can report a layout width of zero; its intrinsic size is
   // the one that matters for the crop.
   const pw = photo.naturalWidth || photo.width;
   const ph = photo.naturalHeight || photo.height;
-  const scale = Math.max(WIDTH / pw, HEIGHT / ph);
-  const w = pw * scale;
-  const h = ph * scale;
-  ctx.drawImage(photo, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
+  if (!pw || !ph) return;
+  const box = fitPhoto(pw, ph);
+  ctx.drawImage(photo, box.x, box.y, box.w, box.h);
 }
 
 function drawOp(ctx, op) {
@@ -82,7 +82,9 @@ function drawOp(ctx, op) {
   ctx.font = fontOf(op.size, op.weight);
 
   const width = lineWidth(ctx, op.text, op.tracking);
-  const x = op.align === "right" ? op.x - width : op.x;
+  let x = op.x;
+  if (op.align === "right") x = op.x - width;
+  else if (op.align === "center") x = op.x - width / 2;
 
   if (op.shadow) {
     ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
@@ -105,7 +107,14 @@ export function render(canvas, { photo, overlay, transparent = false }) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-  if (!transparent && photo) drawCover(ctx, photo);
+  if (!transparent) {
+    // Black, not a blur: a landscape photo keeps its whole frame and the bars
+    // above and below are the same black as the band.
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (photo) drawPhoto(ctx, photo);
+  }
+
   if (!overlay) return;
 
   for (const op of overlay.ops) drawOp(ctx, op);

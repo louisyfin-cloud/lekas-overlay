@@ -14,12 +14,12 @@ Live at <https://lekas-overlay.pages.dev>.
 
 - Looks up a bib in the published results: distance, finish time, overall
   placing and category placing.
-- Composites that result over the photo, cover-cropped to 9:16 so it never
-  letterboxes.
-- Keeps every piece of text inside the central 1:1 crop-proof square, so a crop
-  that removes the credit also removes the time.
-- Offers two looks (Band, Signature), three vertical positions, and one or two
-  credit marks.
+- Composites that result over the photo. A portrait photo fills the 9:16 frame;
+  a landscape photo is shown whole, centred, with black above and below.
+- Keeps every piece of text inside Instagram's Story safe area, so nothing is
+  hidden by the reply bar or the camera controls.
+- Offers two looks (Band, Signature) and five placements: top, centre, and
+  bottom left / centre / right. The credit line is always part of the block.
 - Exports a JPEG Story image, or a transparent PNG of the text alone.
 
 ## Privacy
@@ -33,11 +33,32 @@ Live at <https://lekas-overlay.pages.dev>.
 ## Layout rules
 
 The frame is 1080×1920. Instagram's organic Story safe area is 250 px from the
-top, 340 px from the bottom and 65 px from each side. The crop-proof core is the
-central 1:1 square: `x 65..1015`, `y 420..1500`.
+top, 340 px from the bottom and 65 px from each side, so the usable band is
+`x 65..1015`, `y 250..1580`. All text is placed inside it.
 
-All text is placed inside that core. `public/layout.js` returns draw operations
-and never touches a canvas, so every position is asserted in Node.
+| placement | anchor | alignment |
+| --- | --- | --- |
+| `top` | block top at 250 | left at x 65 |
+| `centre` | block centred on 960 | left at x 65 |
+| `bottom-left` | block bottom at 1580 | left at x 65 |
+| `bottom-centre` | block bottom at 1580 | each line centred on 540 |
+| `bottom-right` | block bottom at 1580 | right at x 1015 |
+
+Centre uses the frame's middle (960), not the safe band's (915), so a centred
+block stays centred when the reply bar hides the bottom margin.
+
+The block is five lines: distance, finish time, overall placing, category
+placing, and the credit `Brought to you by @islapyou. Tag me!`. The bib is
+deliberately absent, and so is speed: both add nothing a finisher needs on
+their own Story.
+
+Photos: a portrait photo is cover-cropped to fill the frame. A landscape or
+square photo is never cropped; it is scaled to the frame width and centred over
+a pure black background. `fitPhoto(w, h)` in `public/layout.js` decides that
+box and is unit-tested, so the canvas adapter only draws what it returns.
+
+`public/layout.js` returns draw operations and never touches a canvas, so every
+placement is asserted in Node.
 
 ## Data
 

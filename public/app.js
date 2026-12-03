@@ -22,8 +22,7 @@ const state = {
   photo: null,
   release: null,
   variant: "band",
-  position: "bottom",
-  credit: "single",
+  position: "bottom-left",
   index: null,
   distances: new Map(),
 };
@@ -170,11 +169,9 @@ function overlayFor() {
       sex: e.sex,
       catRank: e.catRank,
       catSize: e.catSize,
-      bib: e.bib,
       handle: "@islapyou",
       variant: state.variant,
       position: state.position,
-      credit: state.credit,
     },
     { measure: measureFor(canvas) },
   );
@@ -247,7 +244,7 @@ photoInput.addEventListener("change", (event) => pickPhoto(event.target.files?.[
 saveBtn.addEventListener("click", saveStory);
 saveTextBtn.addEventListener("click", saveTextOnly);
 
-for (const group of ["variant", "position", "credit"]) bindSegmented(group);
+for (const group of ["variant", "position"]) bindSegmented(group);
 
 for (const event of ["dragenter", "dragover"]) {
   dropEl.addEventListener(event, (e) => {

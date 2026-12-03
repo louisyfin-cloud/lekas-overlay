@@ -15,7 +15,7 @@
     <header class="masthead">
       <p class="eyebrow">Unofficial finisher tool</p>
       <h1>RHB Lekas Highway Ride 2026</h1>
-      <p class="lede">Your finish time, your photo, ready for a Story.</p>
+      <p class="lede">Your finish time, your photo, ready for your feed.</p>
     </header>
 
     <main>
@@ -29,7 +29,7 @@
           autocomplete="off"
           autocapitalize="characters"
           spellcheck="false"
-          placeholder="e.g. 70576"
+          placeholder="50898"
         />
         <p id="status" class="status" role="status" aria-live="polite"></p>
         <div id="distance-choice" class="choices"></div>
@@ -62,12 +62,11 @@
           <span class="group-label">Position</span>
           <button type="button" data-value="top" aria-pressed="false">Top</button>
           <button type="button" data-value="centre" aria-pressed="false">Centre</button>
-          <button type="button" data-value="bottom" aria-pressed="true">Bottom</button>
-        </div>
-        <div class="group" data-group="credit" role="group" aria-label="Credit">
-          <span class="group-label">Credit</span>
-          <button type="button" data-value="single" aria-pressed="true">One</button>
-          <button type="button" data-value="double" aria-pressed="false">Two</button>
+          <button type="button" data-value="bottom-left" aria-pressed="true">Bottom left</button>
+          <button type="button" data-value="bottom-centre" aria-pressed="false">
+            Bottom centre
+          </button>
+          <button type="button" data-value="bottom-right" aria-pressed="false">Bottom right</button>
         </div>
       </section>
 
@@ -86,6 +85,10 @@
         by anyone.
       </p>
       <p class="fine">Results from the official timing sheet. Times are as published.</p>
+      <p class="fine">
+        Brought to you by @islapyou.
+        <a href="https://buymeacoffee.com/islapyou">Buy me a coffee</a> (or two)!
+      </p>
     </footer>
 
     <script type="module" src="app.js"></script>

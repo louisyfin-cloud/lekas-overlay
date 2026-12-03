@@ -7,30 +7,46 @@
  *
  * Geometry contract
  * -----------------
- * The whole frame is 1080x1920. Instagram's organic Story safe area is
- * 250 px from the top, 340 px from the bottom and 65 px from each side, so the
- * usable band is y 250..1580, x 65..1015.
- *
- * The crop-proof core is the central 1:1 square: any crop that keeps a square
- * of the frame keeps y 420..1500. The credit and the result both live inside
- * it, so a crop that removes the handle also removes the time.
+ * The whole frame is 1080x1920. Instagram's organic Story safe area is 250 px
+ * from the top, 340 px from the bottom (the reply bar) and 65 px from each
+ * side, so the usable band is y 250..1580, x 65..1015. Nothing is drawn
+ * outside it, and the text block is anchored to one edge of it.
  */
 
 export const WIDTH = 1080;
 export const HEIGHT = 1920;
 
-export const SAFE = Object.freeze({ top: 250, bottom: 340, side: 65 });
+export const MARGIN = Object.freeze({ top: 250, bottom: 340, side: 65 });
 
-/** Central 1:1 square, intersected with the side safe margins. */
-export const CORE = Object.freeze({
-  x: SAFE.side,
-  y: (HEIGHT - WIDTH) / 2,
-  w: WIDTH - SAFE.side * 2,
-  h: WIDTH,
+/** The rectangle text may occupy, in frame coordinates. */
+export const SAFE = Object.freeze({
+  x: MARGIN.side,
+  y: MARGIN.top,
+  w: WIDTH - MARGIN.side * 2,
+  h: HEIGHT - MARGIN.top - MARGIN.bottom,
+  right: WIDTH - MARGIN.side,
+  bottom: HEIGHT - MARGIN.bottom,
 });
 
-const INK = "#ffffff";
-const BAND = "#0b0b0c";
+/**
+ * The five placements. A table rather than a branch: each entry fixes the
+ * vertical anchor, the horizontal alignment, and the x the text hangs from.
+ *
+ * Centre is the frame's centre (960), not the safe band's centre (915), so a
+ * centred block stays centred when the reply bar hides the bottom margin.
+ */
+export const POSITIONS = Object.freeze({
+  top: { anchor: "top", align: "left", x: SAFE.x },
+  centre: { anchor: "centre", align: "left", x: SAFE.x },
+  "bottom-left": { anchor: "bottom", align: "left", x: SAFE.x },
+  "bottom-centre": { anchor: "bottom", align: "center", x: WIDTH / 2 },
+  "bottom-right": { anchor: "bottom", align: "right", x: SAFE.right },
+});
+
+export const DEFAULT_POSITION = "bottom-left";
+export const DEFAULT_VARIANT = "band";
+
+const BAND_FILL = "#0b0b0c";
 
 const SEX_WORD = { M: "Men", F: "Women" };
 
@@ -83,6 +99,37 @@ export function formatCategory(label, sex) {
 }
 
 /**
+ * Where a photo of w x h goes in the frame.
+ *
+ * Portrait photos fill the frame: the frame is narrower than the photo, so the
+ * photo is scaled to cover and the overflow is split evenly, which keeps faces
+ * near the middle. Landscape photos are never cropped: the whole photo is
+ * scaled to the frame width and centred, leaving pure black above and below.
+ *
+ * A square counts as landscape, so it is shown whole rather than cropped.
+ */
+export function fitPhoto(w, h) {
+  const pw = Math.max(1, Math.round(w || 0));
+  const ph = Math.max(1, Math.round(h || 0));
+
+  if (pw >= ph) {
+    const dh = Math.round((ph * WIDTH) / pw);
+    return { x: 0, y: Math.round((HEIGHT - dh) / 2), w: WIDTH, h: dh, mode: "contain" };
+  }
+
+  const scale = Math.max(WIDTH / pw, HEIGHT / ph);
+  const dw = Math.round(pw * scale);
+  const dh = Math.round(ph * scale);
+  return {
+    x: Math.round((WIDTH - dw) / 2),
+    y: Math.round((HEIGHT - dh) / 2),
+    w: dw,
+    h: dh,
+    mode: "cover",
+  };
+}
+
+/**
  * Coarse width estimate, used only when no real measurer is supplied (tests).
  * The browser always passes canvas `measureText`, so published output is
  * measured rather than guessed.
@@ -120,19 +167,14 @@ function block(rows, gaps) {
 }
 
 /**
- * Place a block inside the core and emit the text operations.
- * `pad` is the band's vertical breathing room; the block plus pad is what gets
- * anchored, so the band itself can never leave the crop-proof square.
+ * Top edge of the text block. `pad` is the band's breathing room, so the band
+ * and the text are anchored together: the band's outer edge sits on the
+ * margin, the text sits `pad` inside it.
  */
-function placeBlock(b, position, pad) {
-  const min = CORE.y + pad;
-  const max = CORE.y + CORE.h - pad - b.height;
-  let y;
-  if (position === "top") y = min;
-  else if (position === "bottom") y = max;
-  else y = CORE.y + (CORE.h - b.height) / 2 - pad;
-  y = Math.min(Math.max(y, min), Math.max(min, max));
-  return Math.round(y);
+function blockTop(anchor, height, pad) {
+  if (anchor === "top") return SAFE.y + pad;
+  if (anchor === "bottom") return SAFE.bottom - pad - height;
+  return HEIGHT / 2 - height / 2;
 }
 
 function emitBlock(b, top, x, align) {
@@ -161,6 +203,10 @@ function emitBlock(b, top, x, align) {
 /**
  * Build the overlay.
  *
+ * The result block is five lines: distance, finish time, overall placing,
+ * category placing, credit. The bib is deliberately absent — the image is
+ * public and the number adds nothing a finisher needs on their own Story.
+ *
  * @param {object} o
  * @param {string} o.distance   e.g. "78 km"
  * @param {number} o.ms         finish time in milliseconds
@@ -170,51 +216,48 @@ function emitBlock(b, top, x, align) {
  * @param {string} o.sex        "M" or "F"
  * @param {number} o.catRank    position within the category
  * @param {number} o.catSize    finishers in the category
- * @param {string} o.bib
- * @param {string} o.handle     e.g. "@islapyou"
+ * @param {string} [o.handle]   e.g. "@islapyou"
  * @param {"band"|"signature"} [o.variant]
- * @param {"top"|"centre"|"bottom"} [o.position]
- * @param {"single"|"double"} [o.credit]
+ * @param {"top"|"centre"|"bottom-left"|"bottom-centre"|"bottom-right"} [o.position]
  */
 export function buildOverlay(o, options = {}) {
   const measure = options.measure || DEFAULT_MEASURE;
   const variant = o.variant === "signature" ? "signature" : "band";
-  const position = ["top", "centre", "bottom"].includes(o.position) ? o.position : "bottom";
-  const credit = o.credit === "double" ? "double" : "single";
+  const position = POSITIONS[o.position] ? o.position : DEFAULT_POSITION;
+  const { anchor, align, x } = POSITIONS[position];
   const handle = o.handle || "@islapyou";
-  const r = (text, opts) => row(text, opts, measure, CORE.w);
+  const r = (text, opts) => row(text, opts, measure, SAFE.w);
 
   const timeText = formatTime(o.ms);
   const placing = `${formatNumber(o.pos)} of ${formatNumber(o.total)} \u00b7 top ${percentile(o.pos, o.total)}%`;
   const category = `${formatCategory(o.cat, o.sex)} \u00b7 ${formatNumber(o.catRank)} of ${formatNumber(o.catSize)}`;
+  const credit = `Brought to you by ${handle}. Tag me!`;
 
   const b =
     variant === "band"
       ? block(
           [
-            r(`BIB ${o.bib}`, { size: 26, weight: 600, tracking: 2, alpha: 0.6 }),
             r(o.distance.toUpperCase(), { size: 34, weight: 600, tracking: 4, alpha: 0.82 }),
             r(timeText, { size: 150, weight: 800, lineHeight: 1.1 }),
             r(placing, { size: 40, weight: 500, alpha: 0.92 }),
             r(category, { size: 40, weight: 500, alpha: 0.72 }),
-            r(handle, { size: 38, weight: 700 }),
+            r(credit, { size: 30, weight: 600, alpha: 0.8 }),
           ],
-          [10, 18, 26, 12, 26],
+          [18, 26, 12, 22],
         )
       : block(
           [
-            r(`BIB ${o.bib}`, { size: 22, weight: 600, tracking: 2, alpha: 0.55 }),
             r(o.distance.toUpperCase(), { size: 28, weight: 600, tracking: 4, alpha: 0.8 }),
             r(timeText, { size: 96, weight: 700, lineHeight: 1.1 }),
             r(placing, { size: 34, weight: 500, alpha: 0.9 }),
             r(category, { size: 34, weight: 500, alpha: 0.72 }),
-            r(handle, { size: 32, weight: 700 }),
+            r(credit, { size: 26, weight: 600, alpha: 0.85 }),
           ],
-          [10, 14, 18, 8, 20],
+          [14, 18, 8, 18],
         );
 
   const pad = variant === "band" ? 56 : 0;
-  const top = placeBlock(b, position, pad);
+  const top = Math.round(blockTop(anchor, b.height, pad));
   const ops = [];
 
   if (variant === "band") {
@@ -224,41 +267,16 @@ export function buildOverlay(o, options = {}) {
       y: top - pad,
       w: WIDTH,
       h: b.height + pad * 2,
-      fill: BAND,
+      fill: BAND_FILL,
       alpha: 0.62,
     });
   }
 
-  const textOps = emitBlock(b, top, CORE.x, "left");
+  const textOps = emitBlock(b, top, x, align);
   if (variant === "signature") {
     for (const op of textOps) op.shadow = true;
   }
   ops.push(...textOps);
-
-  if (credit === "double") {
-    // The ghost credit owns the top-right of the core, unless the band has
-    // claimed it, in which case it drops just below the band.
-    const band = ops.find((op) => op.type === "rect");
-    const ghostY =
-      band && band.y < CORE.y + 120
-        ? Math.min(band.y + band.h + 24, CORE.y + CORE.h - 36)
-        : CORE.y;
-
-    ops.push({
-      type: "text",
-      x: CORE.x + CORE.w,
-      y: ghostY,
-      text: handle,
-      size: 30,
-      weight: 600,
-      alpha: 0.4,
-      tracking: 0,
-      height: Math.round(30 * 1.2),
-      align: "right",
-      baseline: "top",
-      shadow: variant === "signature",
-    });
-  }
 
   return { width: WIDTH, height: HEIGHT, variant, position, ops };
 }

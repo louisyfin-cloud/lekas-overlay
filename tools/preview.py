@@ -56,6 +56,8 @@ def draw_text(draw: ImageDraw.ImageDraw, op: dict, base: Image.Image) -> None:
     x = op["x"]
     if op.get("align") == "right":
         x -= total
+    elif op.get("align") == "center":
+        x -= total / 2
 
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(layer)
@@ -78,7 +80,16 @@ def draw_text(draw: ImageDraw.ImageDraw, op: dict, base: Image.Image) -> None:
 
 def render(entry: dict) -> Image.Image:
     overlay = entry["overlay"]
-    base = background().convert("RGBA")
+
+    # A photo entry carries the box layout.js chose: everything outside it is
+    # black, which is how a landscape photo is letterboxed on the canvas.
+    box = entry.get("photo")
+    if box:
+        base = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+        photo = background().resize((box["w"], box["h"]))
+        base.paste(photo, (box["x"], box["y"]))
+    else:
+        base = background().convert("RGBA")
 
     for op in overlay["ops"]:
         if op["type"] == "rect":
@@ -97,9 +108,9 @@ def render(entry: dict) -> Image.Image:
         if op["type"] == "text":
             draw_text(draw, op, base)
 
-    # Crop-proof core, drawn as a thin guide only on the preview.
+    # Safe area, drawn as a thin guide only on the preview.
     guide = ImageDraw.Draw(base)
-    guide.rectangle([65, 420, 1015, 1500], outline=(255, 60, 60, 180), width=2)
+    guide.rectangle([65, 250, 1015, 1580], outline=(255, 60, 60, 180), width=2)
 
     return base.convert("RGB")
 

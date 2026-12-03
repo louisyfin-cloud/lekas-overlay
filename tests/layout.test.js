@@ -4,15 +4,21 @@ import assert from "node:assert/strict";
 import {
   WIDTH,
   HEIGHT,
-  CORE,
+  MARGIN,
+  SAFE,
+  POSITIONS,
   DEFAULT_MEASURE,
   buildOverlay,
+  fitPhoto,
   formatCategory,
   formatNumber,
   formatTime,
   percentile,
   textOps,
 } from "../public/layout.js";
+
+const POSITION_KEYS = ["top", "centre", "bottom-left", "bottom-centre", "bottom-right"];
+const VARIANTS = ["band", "signature"];
 
 const sample = {
   distance: "78 km",
@@ -23,34 +29,46 @@ const sample = {
   sex: "M",
   catRank: 289,
   catSize: 633,
-  bib: "70576",
   handle: "@islapyou",
 };
 
-const inside = (op) => {
-  assert.ok(op.x >= CORE.x, `${op.text}: starts left of the core (${op.x})`);
-  assert.ok(op.y >= CORE.y, `${op.text}: starts above the core (${op.y})`);
-  assert.ok(
-    op.y + op.height <= CORE.y + CORE.h,
-    `${op.text}: bottom ${op.y + op.height} leaves the core`,
-  );
-  if (op.align === "right") {
-    assert.ok(op.x <= CORE.x + CORE.w, `${op.text}: right edge outside the core`);
-  } else {
-    assert.ok(
-      op.x + DEFAULT_MEASURE(op.text, op.size, op.weight) <= CORE.x + CORE.w + 0.5,
-      `${op.text}: overflows the core width`,
-    );
-  }
+const CREDIT = "Brought to you by @islapyou. Tag me!";
+
+const textOf = (overlay) => textOps(overlay).map((op) => op.text);
+
+const widthOf = (op) => DEFAULT_MEASURE(op.text, op.size, op.weight, op.tracking);
+
+/** Horizontal span of an op once its alignment is applied. */
+const spanOf = (op) => {
+  const w = widthOf(op);
+  if (op.align === "right") return [op.x - w, op.x];
+  if (op.align === "center") return [op.x - w / 2, op.x + w / 2];
+  return [op.x, op.x + w];
 };
 
-test("frame and crop-proof core match the Story geometry", () => {
+test("frame and safe area match the Story geometry", () => {
   assert.equal(WIDTH, 1080);
   assert.equal(HEIGHT, 1920);
-  assert.equal(CORE.x, 65);
-  assert.equal(CORE.y, 420);
-  assert.equal(CORE.y + CORE.h, 1500);
-  assert.equal(CORE.w, 950);
+  assert.deepEqual({ ...MARGIN }, { top: 250, bottom: 340, side: 65 });
+  assert.equal(SAFE.x, 65);
+  assert.equal(SAFE.right, 1015);
+  assert.equal(SAFE.y, 250);
+  assert.equal(SAFE.bottom, 1580);
+  assert.equal(SAFE.w, 950);
+  assert.equal(SAFE.h, 1330);
+});
+
+test("five placements, each with its own alignment", () => {
+  assert.deepEqual(Object.keys(POSITIONS), POSITION_KEYS);
+  assert.equal(POSITIONS.top.x, 65);
+  assert.equal(POSITIONS.top.align, "left");
+  assert.equal(POSITIONS.centre.align, "left");
+  assert.equal(POSITIONS["bottom-left"].x, 65);
+  assert.equal(POSITIONS["bottom-left"].align, "left");
+  assert.equal(POSITIONS["bottom-centre"].x, 540);
+  assert.equal(POSITIONS["bottom-centre"].align, "center");
+  assert.equal(POSITIONS["bottom-right"].x, 1015);
+  assert.equal(POSITIONS["bottom-right"].align, "right");
 });
 
 test("finish times print as results, not stopwatches", () => {
@@ -99,77 +117,109 @@ test("category labels spell out the sex exactly once", () => {
   );
 });
 
-test("every text op stays inside the crop-proof core, in every variant", () => {
-  for (const variant of ["band", "signature"]) {
-    for (const position of ["top", "centre", "bottom"]) {
-      for (const credit of ["single", "double"]) {
-        const overlay = buildOverlay({ ...sample, variant, position, credit });
-        assert.equal(overlay.width, 1080);
-        assert.equal(overlay.height, 1920);
-        for (const op of textOps(overlay)) inside(op);
-        for (const op of overlay.ops.filter((o) => o.type === "rect")) {
-          assert.ok(op.y >= CORE.y, "band starts above the core");
-          assert.ok(op.y + op.h <= CORE.y + CORE.h, "band leaves the core");
-        }
+test("nothing is drawn outside the safe area, in any variant or position", () => {
+  for (const variant of VARIANTS) {
+    for (const position of POSITION_KEYS) {
+      const overlay = buildOverlay({ ...sample, variant, position });
+      assert.equal(overlay.width, 1080);
+      assert.equal(overlay.height, 1920);
+
+      for (const op of textOps(overlay)) {
+        const [left, right] = spanOf(op);
+        assert.ok(op.y >= SAFE.y, `${variant}/${position} ${op.text}: starts above 250`);
+        assert.ok(
+          op.y + op.height <= SAFE.bottom,
+          `${variant}/${position} ${op.text}: bottom ${op.y + op.height} passes 1580`,
+        );
+        assert.ok(left >= SAFE.x - 0.5, `${variant}/${position} ${op.text}: left ${left}`);
+        assert.ok(right <= SAFE.right + 0.5, `${variant}/${position} ${op.text}: right ${right}`);
+      }
+
+      for (const op of overlay.ops.filter((o) => o.type === "rect")) {
+        assert.ok(op.y >= SAFE.y, `${variant}/${position}: band starts above 250`);
+        assert.ok(op.y + op.h <= SAFE.bottom, `${variant}/${position}: band passes 1580`);
       }
     }
   }
 });
 
-test("the handle is always present", () => {
-  for (const variant of ["band", "signature"]) {
-    const overlay = buildOverlay({ ...sample, variant });
-    assert.ok(
-      textOps(overlay).some((op) => op.text === "@islapyou"),
-      `${variant}: handle missing`,
-    );
-  }
-});
+test("top sits on 250 and every bottom sits on 1580", () => {
+  for (const variant of VARIANTS) {
+    const pad = variant === "band" ? 56 : 0;
 
-test("the result and the handle share the same crop", () => {
-  for (const variant of ["band", "signature"]) {
-    for (const position of ["top", "centre", "bottom"]) {
-      const ops = textOps(buildOverlay({ ...sample, variant, position }));
-      const time = ops.find((op) => op.text === "3:04:46");
-      const handle = ops.find((op) => op.text === "@islapyou");
-      assert.ok(time && handle);
-      // A crop that keeps one must keep the other: their spans overlap.
-      const overlapTop = Math.max(time.y, handle.y);
-      const overlapBottom = Math.min(time.y + time.height, handle.y + handle.height);
-      assert.ok(
-        overlapTop <= overlapBottom || Math.abs(handle.y - time.y) < 700,
-        `${variant}/${position}: time and handle are far apart`,
-      );
+    const top = buildOverlay({ ...sample, variant, position: "top" });
+    const band = top.ops.find((op) => op.type === "rect");
+    if (band) assert.equal(band.y, 250);
+    assert.equal(textOps(top)[0].y, 250 + pad);
+
+    for (const position of ["bottom-left", "bottom-centre", "bottom-right"]) {
+      const overlay = buildOverlay({ ...sample, variant, position });
+      const rect = overlay.ops.find((op) => op.type === "rect");
+      if (rect) assert.equal(rect.y + rect.h, 1580);
+      const ops = textOps(overlay);
+      const last = ops[ops.length - 1];
+      assert.equal(last.y + last.height, 1580 - pad);
     }
   }
 });
 
+test("centre centres the block on the frame's middle", () => {
+  for (const variant of VARIANTS) {
+    const ops = textOps(buildOverlay({ ...sample, variant, position: "centre" }));
+    const middle = (ops[0].y + ops[ops.length - 1].y + ops[ops.length - 1].height) / 2;
+    assert.ok(Math.abs(middle - 960) <= 1, `${variant}: block centre ${middle}, expected 960`);
+  }
+});
+
 test("position changes where the block sits", () => {
-  const tops = ["top", "centre", "bottom"].map((position) => {
-    const ops = textOps(buildOverlay({ ...sample, position }));
-    return ops.find((op) => op.text === "3:04:46").y;
-  });
-  assert.ok(tops[0] < tops[1] && tops[1] < tops[2], `expected top < centre < bottom, got ${tops}`);
+  const tops = POSITION_KEYS.map(
+    (position) => textOps(buildOverlay({ ...sample, position }))[0].y,
+  );
+  const [top, centre, left, mid, right] = tops;
+  assert.ok(top < centre && centre < left, `expected top < centre < bottom, got ${tops}`);
+  assert.equal(left, mid, "the three bottom placements share a top edge");
+  assert.equal(mid, right);
 });
 
-test("top and bottom hug the core edges", () => {
-  const top = buildOverlay({ ...sample, position: "top" });
-  const band = top.ops.find((op) => op.type === "rect");
-  assert.equal(band.y, CORE.y);
-
-  const bottom = buildOverlay({ ...sample, position: "bottom" });
-  const bandBottom = bottom.ops.find((op) => op.type === "rect");
-  assert.equal(bandBottom.y + bandBottom.h, CORE.y + CORE.h);
+test("alignment follows the placement", () => {
+  const aligned = (position) => textOps(buildOverlay({ ...sample, position })).map((op) => op.align);
+  assert.deepEqual(new Set(aligned("top")), new Set(["left"]));
+  assert.deepEqual(new Set(aligned("centre")), new Set(["left"]));
+  assert.deepEqual(new Set(aligned("bottom-left")), new Set(["left"]));
+  assert.deepEqual(new Set(aligned("bottom-centre")), new Set(["center"]));
+  assert.deepEqual(new Set(aligned("bottom-right")), new Set(["right"]));
 });
 
-test("the second credit is quiet and top-right", () => {
-  const ops = textOps(buildOverlay({ ...sample, credit: "double" }));
-  const credits = ops.filter((op) => op.text === "@islapyou");
-  assert.equal(credits.length, 2);
-  const ghost = credits.find((op) => op.alpha === 0.4);
-  assert.ok(ghost, "no 40% credit");
-  assert.equal(ghost.align, "right");
-  assert.equal(ghost.x, CORE.x + CORE.w);
+test("the credit is always present and always last", () => {
+  for (const variant of VARIANTS) {
+    for (const position of POSITION_KEYS) {
+      const ops = textOps(buildOverlay({ ...sample, variant, position }));
+      const credits = ops.filter((op) => op.text === CREDIT);
+      assert.equal(credits.length, 1, `${variant}/${position}: expected one credit line`);
+      assert.equal(ops[ops.length - 1].text, CREDIT);
+      assert.equal(credits[0].size, variant === "band" ? 30 : 26);
+    }
+  }
+});
+
+test("the block is distance, time, two placings, credit", () => {
+  const texts = textOf(buildOverlay(sample));
+  assert.deepEqual(texts, [
+    "78 KM",
+    "3:04:46",
+    "834 of 1,705 \u00b7 top 49%",
+    "Men Veteran (45+) \u00b7 289 of 633",
+    CREDIT,
+  ]);
+});
+
+test("no bib number and no speed reach the overlay", () => {
+  for (const variant of VARIANTS) {
+    const printed = textOf(buildOverlay({ ...sample, variant, bib: "70576" })).join(" | ");
+    assert.ok(!/BIB/i.test(printed), printed);
+    assert.ok(!printed.includes("70576"), printed);
+    assert.ok(!/KM\/H|SPEED/i.test(printed), printed);
+  }
 });
 
 test("a long category shrinks instead of overflowing", () => {
@@ -179,19 +229,54 @@ test("a long category shrinks instead of overflowing", () => {
   });
   const category = textOps(overlay).find((op) => op.text.startsWith("Corporate"));
   assert.ok(category.size < 40, `expected the row to shrink, got ${category.size}px`);
-  inside(category);
+  const [left, right] = spanOf(category);
+  assert.ok(left >= SAFE.x && right <= SAFE.right + 0.5, `overflowed to ${left}..${right}`);
 });
 
-test("the printed category line carries both placings", () => {
-  const ops = textOps(buildOverlay(sample));
-  const category = ops.find((op) => op.text.startsWith("Men Veteran"));
-  assert.equal(category.text, "Men Veteran (45+) \u00b7 289 of 633");
-  const placing = ops.find((op) => op.text.includes("of 1,705"));
-  assert.equal(placing.text, "834 of 1,705 \u00b7 top 49%");
+test("a landscape photo is shown whole, black above and below", () => {
+  const box = fitPhoto(4000, 3000);
+  assert.equal(box.mode, "contain");
+  assert.equal(box.x, 0);
+  assert.equal(box.w, WIDTH);
+  assert.equal(box.h, 810);
+  assert.equal(box.y, 555);
+  assert.ok(box.y > 0 && box.y + box.h < HEIGHT, "no black bars");
+  assert.equal(box.y, HEIGHT - (box.y + box.h), "bars are uneven");
+});
+
+test("a square photo is shown whole too", () => {
+  const box = fitPhoto(2000, 2000);
+  assert.equal(box.mode, "contain");
+  assert.equal(box.h, WIDTH);
+  assert.equal(box.y, (HEIGHT - WIDTH) / 2);
+});
+
+test("a portrait photo fills the frame", () => {
+  const box = fitPhoto(3000, 4000);
+  assert.equal(box.mode, "cover");
+  assert.equal(box.h, HEIGHT);
+  assert.equal(box.w, 1440);
+  assert.equal(box.x, -180);
+  assert.ok(box.x <= 0 && box.x + box.w >= WIDTH, "does not cover the width");
+});
+
+test("a 9:16 photo maps onto the frame exactly", () => {
+  assert.deepEqual(fitPhoto(1080, 1920), {
+    x: 0,
+    y: 0,
+    w: 1080,
+    h: 1920,
+    mode: "cover",
+  });
+});
+
+test("a photo with no dimensions still yields a usable box", () => {
+  const box = fitPhoto(0, 0);
+  assert.ok([box.x, box.y, box.w, box.h].every(Number.isInteger));
+  assert.ok(box.w > 0 && box.h > 0);
 });
 
 test("no name ever reaches the overlay", () => {
-  const ops = textOps(buildOverlay(sample));
-  const printed = ops.map((op) => op.text).join(" | ");
+  const printed = textOf(buildOverlay(sample)).join(" | ");
   assert.ok(!/MOHD|BIN|CHAN|TAN /i.test(printed), printed);
 });
