@@ -1,14 +1,21 @@
 # Lekas Story overlay
 
-A small static site that turns a finisher's own photo into a 1080×1920 Instagram
-Story image carrying their RHB Lekas Highway Ride 2026 result and the credit
-`@islapyou`.
+Turns a finisher's own photo into a 1080×1920 Instagram Story image carrying
+their RHB Lekas Highway Ride 2026 result and the credit `Louis Y.`
 
-Enter a bib number, choose a photo, save the image. Nothing is uploaded: the
-photo is decoded in the browser and the finished file is written straight to
-the device.
+## Why it exists
 
-Live at <https://lekas-overlay.pages.dev>.
+I rode the 2026 event. Afterwards I had two kinds of data, and they were not the
+same kind of thing.
+
+My device export told me what I did: distance, time, average speed. The official
+results told me what I did relative to 1,705 other people in my distance. That
+second kind is the part worth posting — "835 of 1,705" is a result, "I rode
+78 km" is a diary entry.
+
+Some events ship a shareable card for exactly this. This one did not, so I built
+one. It was a proof of concept for myself: I wanted to know whether I could take
+a problem I had and ship something real against it.
 
 ## What it does
 
@@ -21,6 +28,22 @@ Live at <https://lekas-overlay.pages.dev>.
 - Offers two looks (Band, Signature) and five placements: top, centre, and
   bottom left / centre / right. The credit line is always part of the block.
 - Exports a JPEG Story image, or a transparent PNG of the text alone.
+
+Enter a bib number, choose a photo, save the image. Nothing is uploaded: the
+photo is decoded in the browser and the finished file is written straight to
+the device.
+
+## How it was made
+
+I am not a developer. I found the gap, scoped the tool, made the product calls,
+and directed AI to write the code — deciding what to cut and what to promise was
+the work, and the typing was delegated. What I did not delegate was checking it:
+the layout is a pure module, and every placement is asserted by the test suite
+in Node rather than eyeballed.
+
+The full account, including what I cut and what the real results site kept
+getting wrong, is in [the case study](docs/case-study.md). The individual calls
+are in [the decision log](docs/decisions.md).
 
 ## Privacy
 
@@ -54,7 +77,7 @@ The block is four lines: distance, finish time, overall placing and category
 placing. The bib is deliberately absent, and so is speed: both add nothing a
 finisher needs on their own Story.
 
-The credit is a watermark rather than a result line: `@islapyou` at 15px, grey
+The credit is a watermark rather than a result line: `Louis Y.` at 15px, grey
 (`#c8c8c8`) at 50% opacity, pinned to the bottom-left corner of the safe area
 (`x 65`, baseline block bottom at 1580). It does not move with the block, so it
 can never collide with the result on any placement.
@@ -88,7 +111,7 @@ row: `insert ... on conflict (day, name) do update set n = n + 1`.
 
 Counting does nothing until the database exists. In the Cloudflare dashboard:
 
-1. Workers & Pages → D1 → Create database, named `lekas-events`.
+1. Workers & Pages → D1 → Create database, named `lekas-overlay`.
 2. Open its console and run:
 
    ```sql
@@ -101,7 +124,7 @@ Counting does nothing until the database exists. In the Cloudflare dashboard:
    ```
 
 3. Pages project → Settings → Bindings → add a D1 database binding named `DB`
-   pointing at `lekas-events`, for both production and preview.
+   pointing at `lekas-overlay`, for both production and preview.
 4. Redeploy, because bindings only take effect on a new deployment.
 
 ### Reading the numbers
@@ -147,6 +170,9 @@ Row shape, per `fields`:
 `cat` is the category exactly as published, e.g. `Men Veteran (45 years &
 above)`; `public/layout.js` compresses the age text for display.
 
+Where this came from, what it deliberately omits, and how to have a row removed
+are documented in [DATA.md](DATA.md).
+
 The results site renders positions of 1000 and above with a thousands separator
 (`1,001`), and gives women's rows an extra CSS class on the category chip. Both
 broke naive parsing and are handled explicitly in `scraper/scrape.py`.
@@ -186,6 +212,11 @@ the layout was verified on a machine with no headless browser.
 
 ## Deployment
 
-Cloudflare Pages, connected to this repository. Build command empty, output
-directory `public`. Every push to `main` deploys. The `functions/` folder is
-picked up automatically as Pages Functions; the counter is the only one.
+Cloudflare Pages serves `public/` directly. There is no build step. The
+`functions/` folder is picked up automatically as Pages Functions; the counter is
+the only one.
+
+## Licence
+
+MIT for the source code. The event mark in `public/logo.png` and the results
+data in `public/data/` are not covered by that licence — see [LICENSE](LICENSE).
