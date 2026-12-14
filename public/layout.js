@@ -51,7 +51,7 @@ export const DEFAULT_VARIANT = "band";
  * bottom-left corner of the safe area, in the same place on every placement.
  */
 export const WATERMARK = Object.freeze({
-  text: "@islapyou",
+  text: "Louis Y.",
   size: 15,
   weight: 600,
   alpha: 0.5,
@@ -232,7 +232,7 @@ function emitBlock(b, top, x, align) {
  * @param {string} o.sex        "M" or "F"
  * @param {number} o.catRank    position within the category
  * @param {number} o.catSize    finishers in the category
- * @param {string} [o.handle]   the credit mark, e.g. "@islapyou"
+ * @param {string} [o.handle]   the credit mark; defaults to WATERMARK.text
  * @param {"band"|"signature"} [o.variant]
  * @param {"top"|"centre"|"bottom-left"|"bottom-centre"|"bottom-right"} [o.position]
  */
@@ -241,7 +241,7 @@ export function buildOverlay(o, options = {}) {
   const variant = o.variant === "signature" ? "signature" : "band";
   const position = POSITIONS[o.position] ? o.position : DEFAULT_POSITION;
   const { anchor, align, x } = POSITIONS[position];
-  const handle = o.handle || "@islapyou";
+  const handle = o.handle || WATERMARK.text;
   const r = (text, opts) => row(text, opts, measure, SAFE.w);
 
   const timeText = formatTime(o.ms);

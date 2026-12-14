@@ -30,10 +30,9 @@ const sample = {
   sex: "M",
   catRank: 289,
   catSize: 633,
-  handle: "@islapyou",
 };
 
-const CREDIT = "@islapyou";
+const CREDIT = "Louis Y.";
 
 const textOf = (overlay) => textOps(overlay).map((op) => op.text);
 
@@ -292,4 +291,10 @@ test("a photo with no dimensions still yields a usable box", () => {
 test("no name ever reaches the overlay", () => {
   const printed = textOf(buildOverlay(sample)).join(" | ");
   assert.ok(!/MOHD|BIN|CHAN|TAN /i.test(printed), printed);
+});
+
+test("the credit is the author's name, not a social handle", () => {
+  const mark = textOps(buildOverlay(sample)).find((op) => op.watermark);
+  assert.equal(mark.text, "Louis Y.");
+  assert.ok(!mark.text.startsWith("@"), "a handle is still printed");
 });
