@@ -172,7 +172,6 @@ function overlayFor() {
       sex: e.sex,
       catRank: e.catRank,
       catSize: e.catSize,
-      handle: "@islapyou",
       variant: state.variant,
       position: state.position,
     },
