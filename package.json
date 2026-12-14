@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "description": "Instagram Story overlay generator for RHB Lekas Highway Ride 2026 finishers",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/louisyfin-cloud/lekas-overlay.git"
+  },
   "scripts": {
     "test": "node --test tests/",
     "scrape": "python3 scraper/scrape.py",
