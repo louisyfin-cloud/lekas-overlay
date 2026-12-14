@@ -115,3 +115,19 @@ write.
 toolchain to maintain, a supply chain to trust, and a class of failure that only
 exists after compilation. The site builds by existing.
 
+
+---
+
+## The logo sits on its white plate
+
+**Decision.** The event mark is composited as supplied, on its white background,
+at the top of the safe area.
+
+**Rejected.** A transparent cut of the mark.
+
+**Why.** The mark contains black and dark-blue type. On transparency it has to
+survive an unknown photo: black text disappears on a dark shot and the blue
+disappears on a sky. The plate is the only version that is legible against every
+photo, and it reads as a badge rather than a sticker. The organiser's official
+reversed lockup would supersede this, but recolouring their mark is not mine to
+do.

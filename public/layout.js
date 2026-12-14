@@ -61,6 +61,21 @@ export const WATERMARK = Object.freeze({
 
 export const WATERMARK_HEIGHT = Math.round(WATERMARK.size * WATERMARK.lineHeight);
 
+/**
+ * The event mark, fixed at the top of the safe area on every placement.
+ *
+ * 300x222 is the logo's own 522x387 ratio at 300 px wide. It is a white-plated
+ * mark rather than a transparent cut, because its type is black and would
+ * disappear against a dark photo.
+ */
+export const LOGO = Object.freeze({ w: 300, h: 222, x: 390, y: 250, src: "logo.png" });
+
+/** Breathing room between the logo and anything anchored under it. */
+export const LOGO_GAP = 40;
+
+/** Where a `top` placement may start, once the logo has the top band. */
+export const TOP_CONTENT_Y = LOGO.y + LOGO.h + LOGO_GAP;
+
 const BAND_FILL = "#0b0b0c";
 
 const SEX_WORD = { M: "Men", F: "Women" };
@@ -187,7 +202,7 @@ function block(rows, gaps) {
  * margin, the text sits `pad` inside it.
  */
 function blockTop(anchor, height, pad) {
-  if (anchor === "top") return SAFE.y + pad;
+  if (anchor === "top") return TOP_CONTENT_Y + pad;
   if (anchor === "bottom") return SAFE.bottom - pad - height;
   return HEIGHT / 2 - height / 2;
 }
@@ -272,6 +287,16 @@ export function buildOverlay(o, options = {}) {
   const pad = variant === "band" ? 56 : 0;
   const top = Math.round(blockTop(anchor, b.height, pad));
   const ops = [];
+
+  // First, so no band can ever paint over it.
+  ops.push({
+    type: "image",
+    src: LOGO.src,
+    x: LOGO.x,
+    y: LOGO.y,
+    w: LOGO.w,
+    h: LOGO.h,
+  });
 
   if (variant === "band") {
     ops.push({

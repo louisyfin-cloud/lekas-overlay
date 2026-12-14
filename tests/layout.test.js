@@ -146,14 +146,14 @@ test("nothing is drawn outside the safe area, in any variant or position", () =>
   }
 });
 
-test("top sits on 250 and every bottom sits on 1580", () => {
+test("top hangs below the logo and every bottom sits on 1580", () => {
   for (const variant of VARIANTS) {
     const pad = variant === "band" ? 56 : 0;
 
     const top = buildOverlay({ ...sample, variant, position: "top" });
     const band = top.ops.find((op) => op.type === "rect");
-    if (band) assert.equal(band.y, 250);
-    assert.equal(blockOps(top)[0].y, 250 + pad);
+    if (band) assert.equal(band.y, 512);
+    assert.equal(blockOps(top)[0].y, 512 + pad);
 
     for (const position of ["bottom-left", "bottom-centre", "bottom-right"]) {
       const overlay = buildOverlay({ ...sample, variant, position });
@@ -297,4 +297,50 @@ test("the credit is the author's name, not a social handle", () => {
   const mark = textOps(buildOverlay(sample)).find((op) => op.watermark);
   assert.equal(mark.text, "Louis Y.");
   assert.ok(!mark.text.startsWith("@"), "a handle is still printed");
+});
+
+test("the logo is fixed at the top of the safe area", () => {
+  const op = buildOverlay(sample).ops.find((o) => o.type === "image");
+  assert.ok(op, "no image operation emitted");
+  assert.equal(op.src, "logo.png");
+  assert.equal(op.w, 300);
+  assert.equal(op.h, 222);
+  assert.equal(op.x, 390);
+  assert.equal(op.y, 250);
+});
+
+test("the logo stays inside the safe area and in the same place on every placement", () => {
+  const boxes = POSITION_KEYS.map((position) =>
+    buildOverlay({ ...sample, position }).ops.find((o) => o.type === "image"),
+  );
+  for (const op of boxes) {
+    assert.ok(op.x >= SAFE.x && op.x + op.w <= SAFE.right, "logo leaves the side margins");
+    assert.ok(op.y >= SAFE.y && op.y + op.h <= SAFE.bottom, "logo leaves the vertical band");
+  }
+  assert.deepEqual(boxes[0], boxes[4], "the logo moved with the placement");
+});
+
+test("no text or band ever overlaps the logo", () => {
+  for (const variant of VARIANTS) {
+    for (const position of POSITION_KEYS) {
+      const overlay = buildOverlay({ ...sample, variant, position });
+      const logo = overlay.ops.find((o) => o.type === "image");
+      const logoBottom = logo.y + logo.h;
+      for (const op of overlay.ops.filter((o) => o.type !== "image")) {
+        const bottom = op.type === "rect" ? op.y + op.h : op.y + op.height;
+        const overlaps = op.y < logoBottom && bottom > logo.y;
+        assert.ok(!overlaps, `${variant}/${position}: ${op.type} collides with the logo`);
+      }
+    }
+  }
+});
+
+test("top placement hangs below the logo", () => {
+  for (const variant of VARIANTS) {
+    const pad = variant === "band" ? 56 : 0;
+    const overlay = buildOverlay({ ...sample, variant, position: "top" });
+    const block = blockOps(overlay)[0];
+    const logo = overlay.ops.find((o) => o.type === "image");
+    assert.equal(block.y, logo.y + logo.h + 40 + pad);
+  }
 });

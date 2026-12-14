@@ -82,6 +82,11 @@ The credit is a watermark rather than a result line: `Louis Y.` at 15px, grey
 (`x 65`, baseline block bottom at 1580). It does not move with the block, so it
 can never collide with the result on any placement.
 
+The event mark is fixed at the top of the safe area: 300×222 at `x 390`, `y 250`,
+composited as supplied on its white plate. It never moves with the placement, so
+`top` anchors at `y 512` — the logo's bottom plus a 40 px gap — rather than at
+250. The logo appears on the Story JPEG but not on the transparent text export.
+
 Photos: a portrait photo is cover-cropped to fill the frame. A landscape or
 square photo is never cropped; it is scaled to the frame width and centred over
 a pure black background. `fitPhoto(w, h)` in `public/layout.js` decides that
