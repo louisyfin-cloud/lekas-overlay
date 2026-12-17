@@ -15,7 +15,6 @@ const sample = {
   sex: "M",
   catRank: 289,
   catSize: 633,
-  handle: "@islapyou",
 };
 
 const positions = ["top", "centre", "bottom-left", "bottom-centre", "bottom-right"];

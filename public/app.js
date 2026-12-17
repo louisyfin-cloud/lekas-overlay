@@ -1,5 +1,5 @@
 import { buildOverlay } from "./layout.js";
-import { measureFor, render, toBlob } from "./render.js";
+import { loadLogo, measureFor, render, toBlob } from "./render.js";
 import { decodePhoto, describeFailure } from "./photo.js";
 import { createTracker } from "./track.js";
 
@@ -265,11 +265,19 @@ for (const event of ["dragleave", "drop"]) {
 }
 dropEl.addEventListener("drop", (e) => pickPhoto(e.dataTransfer?.files?.[0]));
 
-setPhase("idle");
-paint();
+async function start() {
+  // A missing logo must not stop the page from working.
+  await loadLogo("logo.png");
 
-loadIndex()
-  .then(() => {
+  setPhase("idle");
+  paint();
+
+  try {
+    await loadIndex();
     if (state.bib) lookup(state.bib);
-  })
-  .catch(() => setPhase("error"));
+  } catch {
+    setPhase("error");
+  }
+}
+
+start();

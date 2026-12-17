@@ -138,16 +138,22 @@ into a race programme.
   background, no alpha. Moves to `public/logo.png`.
 - Palette measured from the mark: blue `#0068c6`, green `#00793a`, red `#ee2638`,
   yellow `#fce843`.
-- **The white plate stays.** The mark contains black and dark-blue type. On a
+- ~~**The white plate stays.** The mark contains black and dark-blue type. On a
   transparent background it is illegible against dark photos; on the site's
   `#0e0f11` header it is illegible too. A transparent cut is rejected. The
-  organiser's official reversed lockup, if ever supplied, would supersede this.
-- Placement: top-centre inside the safe area, pinned at `y 250`, 300 px wide,
+  organiser's official reversed lockup, if ever supplied, would supersede this.~~
+  **Superseded during execution.** The organiser publishes a reversed lockup
+  (white outline, dark ground). It was taken from their site, an image model
+  removed its starfield to put it on transparency, and it was cropped to the
+  mark. The result needs no plate on a photo or on the site header, and it
+  supersedes the white-plate compromise exactly as this line anticipated.
+- Placement: top-centre inside the safe area, pinned at `y 250`, 320 px wide,
   fixed for every placement — the same mental model as the credit watermark.
+  The result block moves; the mark does not.
 - Because the logo occupies the top band, the `top` placement anchors below it
   rather than at `y 250`.
-- The logo appears in the JPEG Story export and in the site header. It does
-  **not** appear in the transparent text-only PNG, which stays text only.
+- The logo appears in the JPEG Story export and in the site header, and in the
+  overlay PNG export, which now carries the mark, the band and the text.
 
 ### Colour and type
 

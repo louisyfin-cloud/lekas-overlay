@@ -83,8 +83,6 @@ between having data and believing you have data.
 
 ## What I would do next
 
-- Ask the organiser for their reversed logo lockup, so the mark can sit on a
-  photo without a white plate behind it.
 - Handle HEIC properly. The current path depends on the browser's decoder, and
   that is not a guarantee.
 - Give each distance its own accent, so a 12 km card and a 105 km card do not
@@ -105,3 +103,9 @@ placement is asserted rather than eyeballed. The canvas adapter only executes
 what that module returns, and the offline preview rasterises the same operations
 with a different renderer, so a disagreement between the two shows up as a
 picture that looks wrong rather than a bug that ships.
+
+The event mark went the same way. I took the organiser's reversed lockup from
+their site, used an image model to remove its starfield and put the mark on a
+transparent background, and cropped it to the artwork so it composites over any
+photo. Nothing about the artwork is mine; the decisions about where it sits and
+how it is grounded are.

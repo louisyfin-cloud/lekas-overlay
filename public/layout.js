@@ -62,19 +62,25 @@ export const WATERMARK = Object.freeze({
 export const WATERMARK_HEIGHT = Math.round(WATERMARK.size * WATERMARK.lineHeight);
 
 /**
- * The event mark, fixed at the top of the safe area on every placement.
+ * The event mark, pinned to the top of the safe area on every placement.
  *
- * 300x222 is the logo's own 522x387 ratio at 300 px wide. It is a white-plated
- * mark rather than a transparent cut, because its type is black and would
- * disappear against a dark photo.
+ * 320x239 is the mark's own ratio at 320 px wide. It is the organiser's
+ * reversed lockup on a transparent background, so it needs no plate: the white
+ * outline carries its dark type over any photo.
  */
-export const LOGO = Object.freeze({ w: 300, h: 222, x: 390, y: 250, src: "logo.png" });
+export const LOGO = Object.freeze({ w: 320, h: 239, x: 380, y: 250, src: "logo.png" });
 
-/** Breathing room between the logo and anything anchored under it. */
+/** Space between the mark and anything anchored under it. */
 export const LOGO_GAP = 40;
 
-/** Where a `top` placement may start, once the logo has the top band. */
+/** Where a `top` placement's outer edge sits, under the mark: 529. */
 export const TOP_CONTENT_Y = LOGO.y + LOGO.h + LOGO_GAP;
+
+/** Gap between the last result line and the pinned watermark strip. */
+export const WATERMARK_GAP = 16;
+
+/** How much bottom a block without a band yields to the watermark strip. */
+export const WATERMARK_CLEARANCE = WATERMARK_HEIGHT + WATERMARK_GAP;
 
 const BAND_FILL = "#0b0b0c";
 
@@ -201,9 +207,9 @@ function block(rows, gaps) {
  * and the text are anchored together: the band's outer edge sits on the
  * margin, the text sits `pad` inside it.
  */
-function blockTop(anchor, height, pad) {
+function blockTop(anchor, height, pad, bottomInset) {
   if (anchor === "top") return TOP_CONTENT_Y + pad;
-  if (anchor === "bottom") return SAFE.bottom - pad - height;
+  if (anchor === "bottom") return SAFE.bottom - bottomInset - pad - height;
   return HEIGHT / 2 - height / 2;
 }
 
@@ -233,10 +239,11 @@ function emitBlock(b, top, x, align) {
 /**
  * Build the overlay.
  *
- * The result block is four lines: distance, finish time, overall placing,
- * category placing. The bib is deliberately absent, because the image is
- * public and the number adds nothing a finisher needs on their own Story.
- * The credit is a separate watermark pinned to the bottom-left corner.
+ * Four lines: distance, finish time, overall placing, category placing. The
+ * event mark is pinned at the top of the safe area and the watermark at the
+ * bottom-left, so the placement control moves the result and nothing else.
+ * The bib is deliberately absent: the image is public and the number adds
+ * nothing a finisher needs on their own Story.
  *
  * @param {object} o
  * @param {string} o.distance   e.g. "78 km"
@@ -285,10 +292,11 @@ export function buildOverlay(o, options = {}) {
         );
 
   const pad = variant === "band" ? 56 : 0;
-  const top = Math.round(blockTop(anchor, b.height, pad));
+  const bottomInset = variant === "band" ? 0 : WATERMARK_CLEARANCE;
+  const top = Math.round(blockTop(anchor, b.height, pad, bottomInset));
   const ops = [];
 
-  // First, so no band can ever paint over it.
+  // Pinned above every placement: the result moves, the mark does not.
   ops.push({
     type: "image",
     src: LOGO.src,
@@ -306,7 +314,7 @@ export function buildOverlay(o, options = {}) {
       w: WIDTH,
       h: b.height + pad * 2,
       fill: BAND_FILL,
-      alpha: 0.62,
+      alpha: 0.74,
     });
   }
 
