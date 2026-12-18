@@ -9,6 +9,7 @@
     "type": "git",
     "url": "https://github.com/louisyfin-cloud/lekas-overlay.git"
   },
+  "homepage": "https://lekas-overlay.pages.dev",
   "scripts": {
     "test": "node --test tests/",
     "scrape": "python3 scraper/scrape.py",

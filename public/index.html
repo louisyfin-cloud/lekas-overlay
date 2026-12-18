@@ -13,6 +13,13 @@
   </head>
   <body>
     <header class="masthead">
+      <img
+        class="mark"
+        src="logo.png"
+        alt="RHB Lekas Highway Ride 2026"
+        width="150"
+        height="112"
+      />
       <p class="eyebrow">Unofficial finisher tool</p>
       <h1>RHB Lekas Highway Ride 2026</h1>
       <p class="lede">Your finish time, your photo, ready for your feed.</p>
@@ -32,6 +39,10 @@
           placeholder="50898"
         />
         <p id="status" class="status" role="status" aria-live="polite"></p>
+        <p class="hint">
+          No bib number?
+          <button type="button" class="linkish" data-bib="50898">Try 50898</button>.
+        </p>
         <div id="distance-choice" class="choices"></div>
       </section>
 
@@ -43,7 +54,7 @@
         </label>
       </section>
 
-      <section class="preview">
+      <section class="preview" data-empty="true">
         <canvas
           id="preview"
           width="1080"
@@ -73,7 +84,7 @@
       <section class="actions">
         <button id="save" type="button" class="primary" disabled>Download Story image</button>
         <button id="save-text" type="button" class="secondary" disabled>
-          Download text only (PNG)
+          Download overlay (PNG)
         </button>
       </section>
     </main>

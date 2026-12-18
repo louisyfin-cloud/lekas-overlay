@@ -8,11 +8,32 @@
 
 import { WIDTH, HEIGHT, fitPhoto } from "./layout.js";
 
-const FAMILY =
+const STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-function fontOf(size, weight) {
-  return `${weight} ${size}px ${FAMILY}`;
+/** The two faces the layout names: condensed for the result, regular for prose. */
+const FAMILIES = { display: `"Barlow Condensed", ${STACK}`, body: `Barlow, ${STACK}` };
+
+function fontOf(size, weight, family = "body") {
+  return `${weight} ${size}px ${FAMILIES[family] || FAMILIES.body}`;
+}
+
+/**
+ * The logo is loaded once and drawn from memory. A missing logo skips the
+ * operation rather than throwing: the preview must survive a failed image.
+ */
+let logoImage = null;
+
+export function loadLogo(src = "logo.png") {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      logoImage = image;
+      resolve(true);
+    };
+    image.onerror = () => resolve(false);
+    image.src = src;
+  });
 }
 
 /**
@@ -21,8 +42,8 @@ function fontOf(size, weight) {
  * drawing, and `ctx.letterSpacing` is not available everywhere.
  */
 export function makeMeasure(ctx) {
-  return (text, size, weight, tracking = 0) => {
-    ctx.font = fontOf(size, weight);
+  return (text, size, weight, tracking = 0, family = "body") => {
+    ctx.font = fontOf(size, weight, family);
     const base = ctx.measureText(text).width;
     return base + tracking * Math.max(0, text.length - 1);
   };
@@ -64,6 +85,12 @@ export function drawPhoto(ctx, photo) {
 }
 
 function drawOp(ctx, op) {
+  if (op.type === "image") {
+    if (!logoImage) return;
+    ctx.drawImage(logoImage, op.x, op.y, op.w, op.h);
+    return;
+  }
+
   if (op.type === "rect") {
     ctx.save();
     ctx.globalAlpha = op.alpha ?? 1;
@@ -79,7 +106,7 @@ function drawOp(ctx, op) {
   ctx.globalAlpha = op.alpha ?? 1;
   ctx.fillStyle = op.fill || "#ffffff";
   ctx.textBaseline = op.baseline === "top" ? "top" : "alphabetic";
-  ctx.font = fontOf(op.size, op.weight);
+  ctx.font = fontOf(op.size, op.weight, op.family);
 
   const width = lineWidth(ctx, op.text, op.tracking);
   let x = op.x;
@@ -101,7 +128,8 @@ function drawOp(ctx, op) {
  * @param {object} opts
  * @param {ImageBitmap|HTMLImageElement|null} opts.photo
  * @param {object|null} opts.overlay  result of buildOverlay()
- * @param {boolean} [opts.transparent]  skip the photo and the background
+ * @param {boolean} [opts.transparent]  skip the photo and the black background,
+ *   keeping the mark, the band and the text: the overlay as a reusable PNG
  */
 export function render(canvas, { photo, overlay, transparent = false }) {
   const ctx = canvas.getContext("2d");

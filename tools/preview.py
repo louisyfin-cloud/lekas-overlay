@@ -8,6 +8,9 @@ a synthetic photo, so the layout can be inspected as an image.
     node tools/ops.mjs > /tmp/opencode/ops.json
     python3 tools/preview.py /tmp/opencode/ops.json /tmp/opencode
 
+Pillow renders with DejaVu, so previews are positionally faithful and
+typographically approximate: the shipped font is Barlow.
+
 Verification only. Not part of the published site.
 """
 
@@ -21,11 +24,16 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1080, 1920
+HERE = pathlib.Path(__file__).resolve().parent
+PUBLIC_DIR = HERE.parent / "public"
 FONT_DIR = pathlib.Path("/usr/share/fonts/truetype/dejavu")
 
 
-def font(size: int, weight: int) -> ImageFont.FreeTypeFont:
-    name = "DejaVuSans-Bold.ttf" if weight >= 700 else "DejaVuSans.ttf"
+def font(size: int, weight: int, family: str = "body") -> ImageFont.FreeTypeFont:
+    if family == "display":
+        name = "DejaVuSansCondensed-Bold.ttf" if weight >= 700 else "DejaVuSansCondensed.ttf"
+    else:
+        name = "DejaVuSans-Bold.ttf" if weight >= 700 else "DejaVuSans.ttf"
     return ImageFont.truetype(str(FONT_DIR / name), size)
 
 
@@ -45,7 +53,7 @@ def background() -> Image.Image:
 
 
 def draw_text(draw: ImageDraw.ImageDraw, op: dict, base: Image.Image) -> None:
-    f = font(op["size"], op["weight"])
+    f = font(op["size"], op["weight"], op.get("family", "body"))
     text = op["text"]
     tracking = op.get("tracking", 0)
     alpha = op.get("alpha", 1.0)
@@ -93,6 +101,10 @@ def render(entry: dict) -> Image.Image:
     else:
         base = background().convert("RGBA")
 
+    kinds = {op["type"] for op in overlay["ops"]}
+    unknown = kinds - {"rect", "image", "text"}
+    assert not unknown, f"unknown operation types: {sorted(unknown)}"
+
     for op in overlay["ops"]:
         if op["type"] == "rect":
             layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -103,6 +115,13 @@ def render(entry: dict) -> Image.Image:
                 [op["x"], op["y"], op["x"] + op["w"], op["y"] + op["h"]],
                 fill=rgb + (int(255 * op.get("alpha", 1.0)),),
             )
+            base.alpha_composite(layer)
+
+        elif op["type"] == "image":
+            asset = Image.open(PUBLIC_DIR / op["src"]).convert("RGBA")
+            asset = asset.resize((op["w"], op["h"]), Image.LANCZOS)
+            layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            layer.alpha_composite(asset, (op["x"], op["y"]))
             base.alpha_composite(layer)
 
     draw = ImageDraw.Draw(base)

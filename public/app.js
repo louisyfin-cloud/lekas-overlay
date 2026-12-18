@@ -1,5 +1,5 @@
 import { buildOverlay } from "./layout.js";
-import { measureFor, render, toBlob } from "./render.js";
+import { loadLogo, measureFor, render, toBlob } from "./render.js";
 import { decodePhoto, describeFailure } from "./photo.js";
 import { createTracker } from "./track.js";
 
@@ -11,6 +11,7 @@ const choiceEl = document.getElementById("distance-choice");
 const saveBtn = document.getElementById("save");
 const saveTextBtn = document.getElementById("save-text");
 const dropEl = document.getElementById("drop");
+const previewSection = canvas.parentElement;
 const track = createTracker();
 
 /**
@@ -180,6 +181,7 @@ function overlayFor() {
 }
 
 function paint() {
+  previewSection.dataset.empty = String(!state.entry);
   render(canvas, { photo: state.photo, overlay: overlayFor() });
 }
 
@@ -245,6 +247,11 @@ async function saveTextOnly() {
 }
 
 bibInput.addEventListener("input", () => lookup(bibInput.value));
+document.querySelector(".linkish").addEventListener("click", (event) => {
+  const bib = event.currentTarget.dataset.bib;
+  bibInput.value = bib;
+  lookup(bib);
+});
 photoInput.addEventListener("change", (event) => pickPhoto(event.target.files?.[0]));
 saveBtn.addEventListener("click", saveStory);
 saveTextBtn.addEventListener("click", saveTextOnly);
@@ -265,11 +272,33 @@ for (const event of ["dragleave", "drop"]) {
 }
 dropEl.addEventListener("drop", (e) => pickPhoto(e.dataTransfer?.files?.[0]));
 
-setPhase("idle");
-paint();
+async function start() {
+  // Both faces must be in memory before the first paint, or the canvas would
+  // measure the fallback stack and the export would disagree with the layout.
+  try {
+    await Promise.all([
+      document.fonts.load('700 150px "Barlow Condensed"'),
+      document.fonts.load('600 34px "Barlow Condensed"'),
+      document.fonts.load("400 40px Barlow"),
+      document.fonts.load("600 34px Barlow"),
+    ]);
+    await document.fonts.ready;
+  } catch {
+    // A font failure falls back to the system stack rather than blocking.
+  }
 
-loadIndex()
-  .then(() => {
+  // A missing logo must not stop the page from working.
+  await loadLogo("logo.png");
+
+  setPhase("idle");
+  paint();
+
+  try {
+    await loadIndex();
     if (state.bib) lookup(state.bib);
-  })
-  .catch(() => setPhase("error"));
+  } catch {
+    setPhase("error");
+  }
+}
+
+start();

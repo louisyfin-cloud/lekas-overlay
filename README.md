@@ -1,7 +1,11 @@
 # Lekas Story overlay
 
+Live at <https://lekas-overlay.pages.dev>.
+
 Turns a finisher's own photo into a 1080×1920 Instagram Story image carrying
 their RHB Lekas Highway Ride 2026 result and the credit `Louis Y.`
+
+<img src="docs/images/site.png" width="390" alt="The tool at phone width: bib 50898 resolved, a demo photo loaded, and the Story preview" />
 
 ## Why it exists
 
@@ -27,11 +31,17 @@ a problem I had and ship something real against it.
   hidden by the reply bar or the camera controls.
 - Offers two looks (Band, Signature) and five placements: top, centre, and
   bottom left / centre / right. The credit line is always part of the block.
-- Exports a JPEG Story image, or a transparent PNG of the text alone.
+- Exports a JPEG Story image, or a transparent PNG of the overlay — mark, band and
+  text, no photo — so it can be placed on any background.
 
 Enter a bib number, choose a photo, save the image. Nothing is uploaded: the
 photo is decoded in the browser and the finished file is written straight to
 the device.
+
+<img src="docs/images/story.jpg" width="360" alt="The exported 1080 by 1920 Story image: event mark pinned at the top, result block in a band at bottom left, and the credit Louis Y." />
+
+The screenshots use the sample bib `50898` and a synthetic demo photo; no real
+finisher photo is stored in the repository.
 
 ## How it was made
 
@@ -81,6 +91,13 @@ The credit is a watermark rather than a result line: `Louis Y.` at 15px, grey
 (`#c8c8c8`) at 50% opacity, pinned to the bottom-left corner of the safe area
 (`x 65`, baseline block bottom at 1580). It does not move with the block, so it
 can never collide with the result on any placement.
+
+The event mark is pinned at the top of the safe area: 320×239 at `x 380`, `y 250`,
+on every placement. It is the organiser's reversed lockup on transparency, so
+its white outline carries it over a dark photo and its ink carries it over a
+bright one. Because the mark never moves, `top` anchors at
+`y 529` — the mark's bottom plus a 40 px gap — rather than at 250. The mark is on
+both exports: the Story JPEG and the overlay PNG.
 
 Photos: a portrait photo is cover-cropped to fill the frame. A landscape or
 square photo is never cropped; it is scaled to the frame width and centred over
@@ -214,7 +231,14 @@ the layout was verified on a machine with no headless browser.
 
 Cloudflare Pages serves `public/` directly. There is no build step. The
 `functions/` folder is picked up automatically as Pages Functions; the counter is
-the only one.
+the only one. Deploys are manual:
+
+```sh
+wrangler pages deploy public --project-name lekas-overlay
+```
+
+`wrangler.toml` carries the D1 binding `DB` for the `lekas-overlay` database.
+The site runs without it; the counter does nothing until the binding is live.
 
 ## Licence
 

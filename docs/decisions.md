@@ -115,3 +115,36 @@ write.
 toolchain to maintain, a supply chain to trust, and a class of failure that only
 exists after compilation. The site builds by existing.
 
+
+---
+
+## The mark is pinned, and the result moves without it
+
+**Decision.** The event mark sits at the top of the safe area on every placement,
+at 320×239. The placement control moves the result block only. A `top` result
+starts 40 px below the mark.
+
+**Rejected.** Making the mark part of the result block, so one control moved both.
+
+**Why.** The mark is the event's signature, not part of the finisher's result.
+Tying them together meant the mark jumped around the frame as people tried
+placements, which reads as a sticker rather than a card. Pinning it also makes
+the collision impossible by construction: only one placement can reach the top,
+and its anchor is derived from the mark's own height.
+
+## The mark sits on transparency
+
+**Decision.** `public/logo.png` is the organiser's reversed lockup on a
+transparent background, cropped to the artwork and downscaled to 640 px wide.
+The file is derived, not supplied: the original on their site sits on a
+starfield, an image model produced a transparent-background version from it, and
+that was cropped to the mark. The supplied artwork and the intermediate black
+version are kept in `docs/assets/` as provenance.
+
+**Rejected.** Compositing the supplied plate as-is, and recolouring the mark.
+
+**Why.** The reversed lockup already exists, so the earlier white-plate compromise
+was no longer needed: its white outline carries the dark type over a dark photo,
+and the ink carries it over a bright one. Removing the background is a compositing
+choice, not a redraw. Recolouring the mark would be a redraw, which is not mine to do, and the
+organiser's own artwork is better than anything I would invent.
