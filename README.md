@@ -229,7 +229,14 @@ the layout was verified on a machine with no headless browser.
 
 Cloudflare Pages serves `public/` directly. There is no build step. The
 `functions/` folder is picked up automatically as Pages Functions; the counter is
-the only one.
+the only one. Deploys are manual:
+
+```sh
+wrangler pages deploy public --project-name lekas-overlay
+```
+
+`wrangler.toml` carries the D1 binding `DB` for the `lekas-overlay` database.
+The site runs without it; the counter does nothing until the binding is live.
 
 ## Licence
 
