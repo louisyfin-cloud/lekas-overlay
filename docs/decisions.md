@@ -138,7 +138,8 @@ and its anchor is derived from the mark's own height.
 transparent background, cropped to the artwork and downscaled to 640 px wide.
 The file is derived, not supplied: the original on their site sits on a
 starfield, an image model produced a transparent-background version from it, and
-that was cropped to the mark.
+that was cropped to the mark. The supplied artwork and the intermediate black
+version are kept in `docs/assets/` as provenance.
 
 **Rejected.** Compositing the supplied plate as-is, and recolouring the mark.
 
