@@ -151,6 +151,23 @@ button:focus-visible,
   color: var(--ink);
 }
 
+.hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.linkish {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 .status[data-phase="notfound"],
 .status[data-phase="error"] {
   color: #ff9d9d;
@@ -222,6 +239,7 @@ button:focus-visible,
 }
 
 .preview {
+  position: relative;
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface);
@@ -234,6 +252,34 @@ button:focus-visible,
   width: 100%;
   height: auto;
   aspect-ratio: 9 / 16;
+}
+
+/* Before a result exists the 9:16 frame would be a tall black void. */
+.preview[data-empty="true"] {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+}
+
+.preview[data-empty="true"] canvas {
+  width: auto;
+  height: 220px;
+  max-height: 220px;
+  aspect-ratio: 9 / 16;
+  opacity: 0.35;
+}
+
+.preview[data-empty="true"]::after {
+  content: "Your Story image will appear here";
+  position: absolute;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(20, 22, 26, 0.88);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .controls {

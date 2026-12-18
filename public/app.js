@@ -11,6 +11,7 @@ const choiceEl = document.getElementById("distance-choice");
 const saveBtn = document.getElementById("save");
 const saveTextBtn = document.getElementById("save-text");
 const dropEl = document.getElementById("drop");
+const previewSection = canvas.parentElement;
 const track = createTracker();
 
 /**
@@ -180,6 +181,7 @@ function overlayFor() {
 }
 
 function paint() {
+  previewSection.dataset.empty = String(!state.entry);
   render(canvas, { photo: state.photo, overlay: overlayFor() });
 }
 
@@ -245,6 +247,11 @@ async function saveTextOnly() {
 }
 
 bibInput.addEventListener("input", () => lookup(bibInput.value));
+document.querySelector(".linkish").addEventListener("click", (event) => {
+  const bib = event.currentTarget.dataset.bib;
+  bibInput.value = bib;
+  lookup(bib);
+});
 photoInput.addEventListener("change", (event) => pickPhoto(event.target.files?.[0]));
 saveBtn.addEventListener("click", saveStory);
 saveTextBtn.addEventListener("click", saveTextOnly);
