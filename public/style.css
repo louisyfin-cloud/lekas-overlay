@@ -40,8 +40,7 @@
   --line: #262a31;
   --surface: #14161a;
   --raised: #1c1f25;
-  --accent: #ffc857;
-  --accent-ink: #16181c;
+  --brand: #0068c6;
   --radius: 14px;
 }
 
@@ -137,7 +136,7 @@ input[type="text"] {
 input[type="text"]:focus-visible,
 button:focus-visible,
 .drop:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -149,7 +148,7 @@ button:focus-visible,
 }
 
 .status[data-phase="ready"] {
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .status[data-phase="notfound"],
@@ -193,13 +192,13 @@ button:focus-visible,
 }
 
 .drop[data-dragging="true"] {
-  border-color: var(--accent);
-  background: rgba(255, 200, 87, 0.06);
+  border-color: var(--brand);
+  background: rgba(0, 104, 198, 0.1);
 }
 
 .drop[data-loaded="true"] {
   border-style: solid;
-  border-color: rgba(255, 200, 87, 0.5);
+  border-color: rgba(0, 104, 198, 0.55);
 }
 
 .drop input {
@@ -271,7 +270,7 @@ button:focus-visible,
 
 .group button[aria-pressed="true"] {
   background: var(--raised);
-  border-color: rgba(255, 200, 87, 0.55);
+  border-color: rgba(0, 104, 198, 0.6);
   color: var(--ink);
 }
 
@@ -291,8 +290,8 @@ button.secondary {
 }
 
 button.primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--brand);
+  color: #ffffff;
 }
 
 button.secondary {
@@ -324,7 +323,7 @@ footer p {
 }
 
 footer a {
-  color: var(--accent);
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
