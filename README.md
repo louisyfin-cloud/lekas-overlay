@@ -3,6 +3,8 @@
 Turns a finisher's own photo into a 1080×1920 Instagram Story image carrying
 their RHB Lekas Highway Ride 2026 result and the credit `Louis Y.`
 
+<img src="docs/images/site.png" width="390" alt="The tool at phone width: bib 50898 resolved, a demo photo loaded, and the Story preview" />
+
 ## Why it exists
 
 I rode the 2026 event. Afterwards I had two kinds of data, and they were not the
@@ -33,6 +35,11 @@ a problem I had and ship something real against it.
 Enter a bib number, choose a photo, save the image. Nothing is uploaded: the
 photo is decoded in the browser and the finished file is written straight to
 the device.
+
+<img src="docs/images/story.jpg" width="360" alt="The exported 1080 by 1920 Story image: event mark pinned at the top, result block in a band at bottom left, and the credit Louis Y." />
+
+The screenshots use the sample bib `50898` and a synthetic demo photo; no real
+finisher photo is stored in the repository.
 
 ## How it was made
 
