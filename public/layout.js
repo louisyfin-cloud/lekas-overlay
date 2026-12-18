@@ -193,6 +193,7 @@ function row(text, opts, measure, maxWidth) {
     weight: opts.weight ?? 600,
     alpha: opts.alpha ?? 1,
     tracking,
+    family: opts.family ?? "body",
     height: Math.round(size * (opts.lineHeight ?? 1.2)),
   };
 }
@@ -226,6 +227,7 @@ function emitBlock(b, top, x, align) {
       weight: r.weight,
       alpha: r.alpha,
       tracking: r.tracking,
+      family: r.family,
       height: r.height,
       align,
       baseline: "top",
@@ -274,8 +276,14 @@ export function buildOverlay(o, options = {}) {
     variant === "band"
       ? block(
           [
-            r(o.distance.toUpperCase(), { size: 34, weight: 600, tracking: 4, alpha: 0.82 }),
-            r(timeText, { size: 150, weight: 800, lineHeight: 1.1 }),
+            r(o.distance.toUpperCase(), {
+              size: 34,
+              weight: 600,
+              tracking: 4,
+              alpha: 0.82,
+              family: "display",
+            }),
+            r(timeText, { size: 150, weight: 800, lineHeight: 1.1, family: "display" }),
             r(placing, { size: 40, weight: 500, alpha: 0.92 }),
             r(category, { size: 40, weight: 500, alpha: 0.72 }),
           ],
@@ -283,8 +291,14 @@ export function buildOverlay(o, options = {}) {
         )
       : block(
           [
-            r(o.distance.toUpperCase(), { size: 28, weight: 600, tracking: 4, alpha: 0.8 }),
-            r(timeText, { size: 96, weight: 700, lineHeight: 1.1 }),
+            r(o.distance.toUpperCase(), {
+              size: 28,
+              weight: 600,
+              tracking: 4,
+              alpha: 0.8,
+              family: "display",
+            }),
+            r(timeText, { size: 96, weight: 700, lineHeight: 1.1, family: "display" }),
             r(placing, { size: 34, weight: 500, alpha: 0.9 }),
             r(category, { size: 34, weight: 500, alpha: 0.72 }),
           ],
@@ -336,6 +350,7 @@ export function buildOverlay(o, options = {}) {
     alpha: WATERMARK.alpha,
     fill: WATERMARK.fill,
     tracking: 0,
+    family: "body",
     height: WATERMARK_HEIGHT,
     align: "left",
     baseline: "top",

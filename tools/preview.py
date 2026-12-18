@@ -29,8 +29,11 @@ PUBLIC_DIR = HERE.parent / "public"
 FONT_DIR = pathlib.Path("/usr/share/fonts/truetype/dejavu")
 
 
-def font(size: int, weight: int) -> ImageFont.FreeTypeFont:
-    name = "DejaVuSans-Bold.ttf" if weight >= 700 else "DejaVuSans.ttf"
+def font(size: int, weight: int, family: str = "body") -> ImageFont.FreeTypeFont:
+    if family == "display":
+        name = "DejaVuSansCondensed-Bold.ttf" if weight >= 700 else "DejaVuSansCondensed.ttf"
+    else:
+        name = "DejaVuSans-Bold.ttf" if weight >= 700 else "DejaVuSans.ttf"
     return ImageFont.truetype(str(FONT_DIR / name), size)
 
 
@@ -50,7 +53,7 @@ def background() -> Image.Image:
 
 
 def draw_text(draw: ImageDraw.ImageDraw, op: dict, base: Image.Image) -> None:
-    f = font(op["size"], op["weight"])
+    f = font(op["size"], op["weight"], op.get("family", "body"))
     text = op["text"]
     tracking = op.get("tracking", 0)
     alpha = op.get("alpha", 1.0)

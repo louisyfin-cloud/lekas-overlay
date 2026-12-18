@@ -266,6 +266,20 @@ for (const event of ["dragleave", "drop"]) {
 dropEl.addEventListener("drop", (e) => pickPhoto(e.dataTransfer?.files?.[0]));
 
 async function start() {
+  // Both faces must be in memory before the first paint, or the canvas would
+  // measure the fallback stack and the export would disagree with the layout.
+  try {
+    await Promise.all([
+      document.fonts.load('700 150px "Barlow Condensed"'),
+      document.fonts.load('600 34px "Barlow Condensed"'),
+      document.fonts.load("400 40px Barlow"),
+      document.fonts.load("600 34px Barlow"),
+    ]);
+    await document.fonts.ready;
+  } catch {
+    // A font failure falls back to the system stack rather than blocking.
+  }
+
   // A missing logo must not stop the page from working.
   await loadLogo("logo.png");
 

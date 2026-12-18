@@ -8,11 +8,14 @@
 
 import { WIDTH, HEIGHT, fitPhoto } from "./layout.js";
 
-const FAMILY =
+const STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-function fontOf(size, weight) {
-  return `${weight} ${size}px ${FAMILY}`;
+/** The two faces the layout names: condensed for the result, regular for prose. */
+const FAMILIES = { display: `"Barlow Condensed", ${STACK}`, body: `Barlow, ${STACK}` };
+
+function fontOf(size, weight, family = "body") {
+  return `${weight} ${size}px ${FAMILIES[family] || FAMILIES.body}`;
 }
 
 /**
@@ -39,8 +42,8 @@ export function loadLogo(src = "logo.png") {
  * drawing, and `ctx.letterSpacing` is not available everywhere.
  */
 export function makeMeasure(ctx) {
-  return (text, size, weight, tracking = 0) => {
-    ctx.font = fontOf(size, weight);
+  return (text, size, weight, tracking = 0, family = "body") => {
+    ctx.font = fontOf(size, weight, family);
     const base = ctx.measureText(text).width;
     return base + tracking * Math.max(0, text.length - 1);
   };
@@ -103,7 +106,7 @@ function drawOp(ctx, op) {
   ctx.globalAlpha = op.alpha ?? 1;
   ctx.fillStyle = op.fill || "#ffffff";
   ctx.textBaseline = op.baseline === "top" ? "top" : "alphabetic";
-  ctx.font = fontOf(op.size, op.weight);
+  ctx.font = fontOf(op.size, op.weight, op.family);
 
   const width = lineWidth(ctx, op.text, op.tracking);
   let x = op.x;

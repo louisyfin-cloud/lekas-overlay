@@ -238,6 +238,13 @@ test("the block is distance, time and two placings", () => {
   ]);
 });
 
+test("the display face carries the distance and the time only", () => {
+  const families = blockOps(buildOverlay(sample)).map((op) => op.family);
+  assert.deepEqual(families, ["display", "display", "body", "body"]);
+  const mark = textOps(buildOverlay(sample)).find((op) => op.watermark);
+  assert.equal(mark.family, "body");
+});
+
 test("no bib number and no speed reach the overlay", () => {
   for (const variant of VARIANTS) {
     const printed = textOf(buildOverlay({ ...sample, variant, bib: "70576" })).join(" | ");
